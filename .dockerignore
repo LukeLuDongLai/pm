@@ -1,0 +1,17 @@
+.agents
+.aws
+.codex
+.git
+**/.DS_Store
+**/.env*
+**/.next
+**/.pytest_cache
+**/.venv
+**/*.tsbuildinfo
+**/__pycache__
+**/coverage
+**/next-env.d.ts
+**/node_modules
+**/out
+**/playwright-report
+**/test-results

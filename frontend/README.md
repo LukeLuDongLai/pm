@@ -3,13 +3,14 @@
 ## Run
 
 ```bash
-npm install
-npm run dev
+npm ci
+../scripts/start.sh
 ```
 
 ## Tests
 
 ```bash
 npm run test:unit
+npx playwright install chromium
 npm run test:e2e
 ```
