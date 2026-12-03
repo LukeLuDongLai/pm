@@ -3,6 +3,7 @@
 ## Business Requirements
 
 This project is building a Project Management App. Key features:
+
 - A user can sign in
 - When signed in, the user sees a Kanban board representing their project
 - The Kanban board has fixed columns that can be renamed
@@ -51,3 +52,13 @@ A working MVP of the frontend has been built and is already in frontend. This is
 
 All documents for planning and executing this project will be in the docs/ directory.
 Please review the docs/PLAN.md document before proceeding.
+
+## Post-Implementation Learning Documentation
+
+After implementation and testing are complete:
+
+1. Review the actual codebase and PLAN.md.
+2. Follow docs/guidelines/architecture-guidelines.md to generate docs/architecture.md.
+3. Follow docs/guidelines/tutorial-guidelines.md to generate docs/tutorial.md.
+4. Verify both reports against the actual codebase and avoid unnecessary duplication.
+5. Do not modify application code while generating documentation.
