@@ -10,6 +10,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from app.auth import DEMO_USERNAME, router as auth_router
 from app.board import router as board_router
+from app.chat import router as chat_router
 from app.database import initialize_database
 
 FRONTEND_DIR = Path(__file__).resolve().parents[2] / "frontend" / "out"
@@ -29,6 +30,7 @@ def create_app(frontend_dir: Path = FRONTEND_DIR, *, database_path: Path | None 
     app.add_middleware(SessionMiddleware, secret_key=token_urlsafe(32), same_site="lax")
     app.include_router(auth_router)
     app.include_router(board_router)
+    app.include_router(chat_router)
 
     @app.get("/api/health")
     async def health() -> dict[str, str]:

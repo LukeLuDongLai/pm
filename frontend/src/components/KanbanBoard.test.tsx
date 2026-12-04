@@ -161,6 +161,59 @@ describe("KanbanBoard", () => {
     expect(within(getFirstColumn()).getByLabelText("Column title")).toHaveValue("Server title");
   });
 
+  it("keeps chat history and refreshes the board when a chat conflicts", async () => {
+    renderBoard();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "AI chat" }));
+    const input = screen.getByRole("textbox", { name: "Message" });
+    await user.type(input, "What is next?");
+    fetchBoard.mockResolvedValueOnce(Response.json({ reply: "Review the next card." }));
+    await user.click(screen.getByRole("button", { name: "Send" }));
+    expect(await screen.findByText("Review the next card.")).toBeVisible();
+
+    const latest = structuredClone(seed);
+    latest.board.columns[0].title = "Saved elsewhere";
+    latest.revision = 2;
+    fetchBoard
+      .mockResolvedValueOnce(Response.json({ detail: "Board revision is out of date" }, { status: 409 }))
+      .mockResolvedValueOnce(Response.json(latest));
+    await user.type(input, "Move it to Done");
+    await user.click(screen.getByRole("button", { name: "Send" }));
+
+    expect(await boardAlert()).toHaveTextContent("Review the latest board and try again.");
+    expect(input).toHaveValue("Move it to Done");
+    expect(screen.getByText("Review the next card.")).toBeVisible();
+    expect(within(getFirstColumn()).getByLabelText("Column title")).toHaveValue("Saved elsewhere");
+  });
+
+  it("keeps a newer manual board when an older chat snapshot arrives late", async () => {
+    renderBoard();
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "AI chat" }));
+    const chat = Promise.withResolvers<Response>();
+    const older = structuredClone(seed);
+    older.board.cards["card-1"].title = "Title from chat";
+    older.revision = 2;
+    const latest = structuredClone(older);
+    latest.board.columns[0].title = "Latest board";
+    latest.revision = 3;
+    fetchBoard.mockReturnValueOnce(chat.promise);
+    await user.type(screen.getByRole("textbox", { name: "Message" }), "Move the first card");
+    await user.click(screen.getByRole("button", { name: "Send" }));
+
+    fetchBoard
+      .mockResolvedValueOnce(new Response(null, { status: 409 }))
+      .mockResolvedValueOnce(Response.json(latest));
+    const title = within(getFirstColumn()).getByLabelText("Column title");
+    await user.clear(title);
+    await user.type(title, "My edit{Enter}");
+    expect(await screen.findByText("Latest board")).toBeVisible();
+
+    chat.resolve(Response.json({ ...older, reply: "Moved the first card." }));
+    expect(await screen.findByText("Moved the first card.")).toBeVisible();
+    expect(within(getFirstColumn()).getByLabelText("Column title")).toHaveValue("Latest board");
+  });
+
   it("reports an expired session during a save", async () => {
     const onSessionExpired = vi.fn();
     renderBoard(onSessionExpired);

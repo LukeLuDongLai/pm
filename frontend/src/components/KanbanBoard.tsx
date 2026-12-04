@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import clsx from "clsx";
 import {
   DndContext,
   DragOverlay,
@@ -12,6 +13,7 @@ import {
 } from "@dnd-kit/core";
 import { KanbanColumn } from "@/components/KanbanColumn";
 import { KanbanCardPreview } from "@/components/KanbanCardPreview";
+import { ChatSidebar } from "@/components/ChatSidebar";
 import { BoardRequestError, requestBoard, type BoardSnapshot } from "@/lib/board-api";
 import { createId, moveCard, type BoardData } from "@/lib/kanban";
 
@@ -24,9 +26,17 @@ export const KanbanBoard = ({ onSessionExpired }: { onSessionExpired: () => void
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [loadAttempt, setLoadAttempt] = useState(0);
+  const [reloadRequired, setReloadRequired] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
   const currentRequest = useRef<AbortController | null>(null);
   const saveInProgress = useRef(false);
+  const chatToggle = useRef<HTMLButtonElement>(null);
   const dragContextId = useId();
+  const chatId = useId();
+
+  const acceptSnapshot = useCallback((incoming: BoardSnapshot) => {
+    setSnapshot((current) => !current || incoming.revision > current.revision ? incoming : current);
+  }, []);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -40,7 +50,9 @@ export const KanbanBoard = ({ onSessionExpired }: { onSessionExpired: () => void
 
     requestBoard({ signal: request.signal })
       .then((loaded) => {
-        if (!request.signal.aborted) setSnapshot(loaded);
+        if (request.signal.aborted) return;
+        acceptSnapshot(loaded);
+        setReloadRequired(false);
       })
       .catch((cause) => {
         if (request.signal.aborted) return;
@@ -49,7 +61,12 @@ export const KanbanBoard = ({ onSessionExpired }: { onSessionExpired: () => void
       });
 
     return () => request.abort();
-  }, [loadAttempt, onSessionExpired]);
+  }, [acceptSnapshot, loadAttempt, onSessionExpired]);
+
+  function reloadBoard() {
+    setError("");
+    setLoadAttempt((attempt) => attempt + 1);
+  }
 
   if (!snapshot) {
     return (
@@ -60,10 +77,7 @@ export const KanbanBoard = ({ onSessionExpired }: { onSessionExpired: () => void
             <button
               type="button"
               className="rounded-xl bg-[var(--secondary-purple)] px-4 py-2 font-semibold text-white"
-              onClick={() => {
-                setError("");
-                setLoadAttempt((attempt) => attempt + 1);
-              }}
+              onClick={reloadBoard}
             >
               Reload board
             </button>
@@ -79,7 +93,7 @@ export const KanbanBoard = ({ onSessionExpired }: { onSessionExpired: () => void
 
   async function saveBoard(nextBoard: BoardData): Promise<boolean> {
     const signal = currentRequest.current?.signal;
-    if (!signal || signal.aborted || saveInProgress.current) return false;
+    if (!signal || signal.aborted || saveInProgress.current || reloadRequired) return false;
     saveInProgress.current = true;
     setSaving(true);
     setError("");
@@ -92,7 +106,7 @@ export const KanbanBoard = ({ onSessionExpired }: { onSessionExpired: () => void
         signal,
       });
       if (signal.aborted) return false;
-      setSnapshot(saved);
+      acceptSnapshot(saved);
       return true;
     } catch (cause) {
       if (signal.aborted) return false;
@@ -102,13 +116,13 @@ export const KanbanBoard = ({ onSessionExpired }: { onSessionExpired: () => void
         try {
           const latest = await requestBoard({ signal });
           if (signal.aborted) return false;
-          setSnapshot(latest);
+          acceptSnapshot(latest);
           setError("Your change could not be saved because the board changed. The latest board is shown.");
         } catch (refreshError) {
           if (signal.aborted) return false;
           if (expired(refreshError)) onSessionExpired();
           else {
-            setSnapshot(null);
+            setReloadRequired(true);
             setError("Your change could not be saved. Reload the board to get the latest version.");
           }
         }
@@ -169,6 +183,7 @@ export const KanbanBoard = ({ onSessionExpired }: { onSessionExpired: () => void
   }
 
   const activeCard = activeCardId ? board.cards[activeCardId] : null;
+  const boardDisabled = saving || reloadRequired;
 
   return (
     <div className="relative overflow-hidden">
@@ -209,41 +224,73 @@ export const KanbanBoard = ({ onSessionExpired }: { onSessionExpired: () => void
                 {column.title}
               </div>
             ))}
+            <button
+              ref={chatToggle}
+              type="button"
+              aria-expanded={chatOpen}
+              aria-controls={chatId}
+              onClick={() => setChatOpen((open) => !open)}
+              className="ml-auto rounded-xl bg-[var(--secondary-purple)] px-4 py-2 text-sm font-semibold text-white"
+            >
+              AI chat
+            </button>
           </div>
           {error && <p role="alert" className="text-sm text-[var(--navy-dark)]">{error}</p>}
+          {reloadRequired && (
+            <button type="button" className="self-start text-sm font-semibold underline" onClick={reloadBoard}>
+              Reload board
+            </button>
+          )}
           {saving && <p role="status" className="text-sm text-[var(--navy-dark)]">Saving board…</p>}
         </header>
 
-        <DndContext
-          id={dragContextId}
-          sensors={sensors}
-          collisionDetection={pointerWithin}
-          onDragStart={({ active }) => setActiveCardId(String(active.id))}
-          onDragEnd={handleDragEnd}
-          onDragCancel={() => setActiveCardId(null)}
-        >
-          <fieldset disabled={saving} className="grid min-w-0 gap-6 lg:grid-cols-5">
-            {board.columns.map((column) => (
-              <KanbanColumn
-                key={column.id}
-                column={column}
-                cards={column.cardIds.map((cardId) => board.cards[cardId])}
-                saving={saving}
-                onRename={handleRenameColumn}
-                onAddCard={handleAddCard}
-                onEditCard={handleEditCard}
-                onDeleteCard={handleDeleteCard}
-              />
-            ))}
-          </fieldset>
-          <DragOverlay>
-            {activeCard ? (
-              <div className="w-[260px]">
-                <KanbanCardPreview card={activeCard} />
-              </div>
-            ) : null}
-          </DragOverlay>
-        </DndContext>
+        <div className={clsx("grid min-w-0 items-start gap-6", chatOpen && "xl:grid-cols-[minmax(0,1fr)_20rem]")}>
+          <div className={clsx("min-w-0", chatOpen && "xl:overflow-x-auto xl:pb-4")}>
+            <DndContext
+              id={dragContextId}
+              sensors={sensors}
+              collisionDetection={pointerWithin}
+              onDragStart={({ active }) => setActiveCardId(String(active.id))}
+              onDragEnd={handleDragEnd}
+              onDragCancel={() => setActiveCardId(null)}
+            >
+              <fieldset
+                disabled={boardDisabled}
+                className={clsx("grid min-w-0 gap-6 lg:grid-cols-5", chatOpen && "xl:min-w-[980px] xl:gap-4")}
+              >
+                {board.columns.map((column) => (
+                  <KanbanColumn
+                    key={column.id}
+                    column={column}
+                    cards={column.cardIds.map((cardId) => board.cards[cardId])}
+                    saving={boardDisabled}
+                    onRename={handleRenameColumn}
+                    onAddCard={handleAddCard}
+                    onEditCard={handleEditCard}
+                    onDeleteCard={handleDeleteCard}
+                  />
+                ))}
+              </fieldset>
+              <DragOverlay>
+                {activeCard ? (
+                  <div className="w-[260px]">
+                    <KanbanCardPreview card={activeCard} />
+                  </div>
+                ) : null}
+              </DragOverlay>
+            </DndContext>
+          </div>
+          <ChatSidebar
+            id={chatId}
+            open={chatOpen}
+            onClose={() => {
+              setChatOpen(false);
+              chatToggle.current?.focus();
+            }}
+            onSnapshot={acceptSnapshot}
+            onSessionExpired={onSessionExpired}
+          />
+        </div>
       </main>
     </div>
   );

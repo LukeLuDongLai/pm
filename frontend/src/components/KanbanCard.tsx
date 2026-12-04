@@ -29,7 +29,7 @@ export const KanbanCard = ({ card, saving, onEdit, onDelete }: KanbanCardProps) 
       ref={setNodeRef}
       style={style}
       className={clsx(
-        "rounded-2xl border border-transparent bg-white px-4 py-4 shadow-[0_12px_24px_rgba(3,33,71,0.08)]",
+        "@container rounded-2xl border border-transparent bg-white px-4 py-4 shadow-[0_12px_24px_rgba(3,33,71,0.08)]",
         "transition-all duration-150",
         isDragging && "opacity-60 shadow-[0_18px_32px_rgba(3,33,71,0.16)]"
       )}
@@ -46,7 +46,7 @@ export const KanbanCard = ({ card, saving, onEdit, onDelete }: KanbanCardProps) 
           onClose={() => setEditing(false)}
         />
       ) : (
-        <div className="flex items-start justify-between gap-3">
+        <div className="flex flex-col gap-3 @min-[11.5rem]:flex-row @min-[11.5rem]:items-start @min-[11.5rem]:justify-between">
           <div className="min-w-0 wrap-anywhere">
             <h4 className="font-display text-base font-semibold text-[var(--navy-dark)]">
               {card.title}
@@ -55,7 +55,7 @@ export const KanbanCard = ({ card, saving, onEdit, onDelete }: KanbanCardProps) 
               {card.details}
             </p>
           </div>
-          <div className="flex shrink-0 flex-col items-end">
+          <div className="flex shrink-0 justify-end @min-[11.5rem]:flex-col @min-[11.5rem]:items-end">
             <button type="button" className={actionClass} onClick={() => setEditing(true)} aria-label={`Edit ${card.title}`}>
               Edit
             </button>

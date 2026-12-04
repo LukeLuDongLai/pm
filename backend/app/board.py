@@ -61,19 +61,36 @@ def resolve_user_id(connection: sqlite3.Connection, username: str) -> int:
     return user[0]
 
 
+def load_board(connection: sqlite3.Connection, user_id: int) -> BoardSnapshot:
+    row = connection.execute(
+        "SELECT board_json, revision FROM boards WHERE user_id = ?", (user_id,)
+    ).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Board not found")
+    return BoardSnapshot(board=Board.model_validate_json(row[0]), revision=row[1])
+
+
+def save_board(connection: sqlite3.Connection, user_id: int, snapshot: BoardSnapshot) -> BoardSnapshot:
+    row = update_board(connection, user_id, snapshot.board.model_dump_json(), snapshot.revision)
+    if row is None:
+        exists = connection.execute(
+            "SELECT 1 FROM boards WHERE user_id = ?", (user_id,)
+        ).fetchone()
+        if exists is None:
+            raise HTTPException(status_code=404, detail="Board not found")
+        raise HTTPException(status_code=409, detail="Board revision is out of date")
+    return BoardSnapshot(board=snapshot.board, revision=row[1])
+
+
 @router.get("")
 def get_board(
     request: Request, response: Response, username: Annotated[str, Depends(require_username)]
 ) -> BoardSnapshot:
     with connect_database(request.app.state.database_path) as connection:
         user_id = resolve_user_id(connection, username)
-        row = connection.execute(
-            "SELECT board_json, revision FROM boards WHERE user_id = ?", (user_id,)
-        ).fetchone()
-    if row is None:
-        raise HTTPException(status_code=404, detail="Board not found")
+        snapshot = load_board(connection, user_id)
     response.headers["Cache-Control"] = "no-store"
-    return BoardSnapshot(board=Board.model_validate_json(row[0]), revision=row[1])
+    return snapshot
 
 
 @router.put("")
@@ -82,12 +99,4 @@ def put_board(
 ) -> BoardSnapshot:
     with connect_database(request.app.state.database_path) as connection:
         user_id = resolve_user_id(connection, username)
-        row = update_board(connection, user_id, snapshot.board.model_dump_json(), snapshot.revision)
-        if row is None:
-            exists = connection.execute(
-                "SELECT 1 FROM boards WHERE user_id = ?", (user_id,)
-            ).fetchone()
-            if exists is None:
-                raise HTTPException(status_code=404, detail="Board not found")
-            raise HTTPException(status_code=409, detail="Board revision is out of date")
-    return BoardSnapshot(board=snapshot.board, revision=row[1])
+        return save_board(connection, user_id, snapshot)

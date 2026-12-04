@@ -1,17 +1,8 @@
 import { expect, test } from "@playwright/test";
-import type { BoardSnapshot } from "../src/lib/board-api";
-import sampleBoard from "../src/lib/sample-board.json";
-import { dragCard, signIn } from "./board-helpers";
+import { dragCard, mockBoard, signIn } from "./board-helpers";
 
 test.beforeEach(async ({ page }) => {
-  let snapshot: BoardSnapshot = { board: sampleBoard, revision: 1 };
-  await page.route("**/api/board", async (route) => {
-    if (route.request().method() === "PUT") {
-      const updated = route.request().postDataJSON() as BoardSnapshot;
-      snapshot = { board: updated.board, revision: updated.revision + 1 };
-    }
-    await route.fulfill({ json: snapshot });
-  });
+  await mockBoard(page);
 });
 
 test("loads the sample board and its assets", async ({ page }) => {

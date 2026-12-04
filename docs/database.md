@@ -56,4 +56,4 @@ WHERE user_id = ? AND revision = ?
 RETURNING board_json, revision;
 ```
 
-The parameters are the validated board JSON, the signed-in user's ID, and the revision supplied by the client. When two requests start from revision 1, the first committed update creates revision 2. The second matches zero rows and receives HTTP 409. The browser fetches and shows the latest snapshot so the user can decide whether to reapply their change. Part 9 plans to use the same revision check for AI writes.
+The parameters are the validated board JSON, the signed-in user's ID, and the revision the change is based on. A manual save uses the revision supplied by the browser. The chat API uses the revision it loaded before calling OpenRouter and saves the full batch in one update. When two writes start from revision 1, the first creates revision 2. The second matches zero rows and receives HTTP 409. After a manual save conflict, the browser fetches and shows the latest snapshot so the user can decide whether to reapply their change.

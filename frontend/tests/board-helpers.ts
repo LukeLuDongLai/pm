@@ -1,4 +1,25 @@
 import { expect, type Locator, type Page } from "@playwright/test";
+import type { BoardSnapshot } from "../src/lib/board-api";
+import sampleBoard from "../src/lib/sample-board.json";
+
+export async function mockBoard(page: Page) {
+  let snapshot: BoardSnapshot = { board: structuredClone(sampleBoard), revision: 1 };
+  await page.route("**/api/board", async (route) => {
+    if (route.request().method() === "PUT") {
+      const updated = route.request().postDataJSON() as BoardSnapshot;
+      if (updated.revision !== snapshot.revision) {
+        await route.fulfill({ status: 409 });
+        return;
+      }
+      snapshot = { board: updated.board, revision: updated.revision + 1 };
+    }
+    await route.fulfill({ json: snapshot });
+  });
+  return {
+    get current() { return snapshot; },
+    setSnapshot(saved: BoardSnapshot) { snapshot = saved; },
+  };
+}
 
 export async function signIn(page: Page) {
   await page.goto("/");

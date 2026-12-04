@@ -1,6 +1,6 @@
 # Project Management MVP plan
 
-Parts 1–8 are implemented and verified. Parts 9–10 cover board-aware AI and the chat sidebar. The architecture report and tutorial follow implementation and testing.
+Parts 1–10 are implemented and verified. The [architecture report](architecture.md) and [technical tutorial](tutorial.md) document the completed app.
 
 The app runs locally in one Docker container. FastAPI serves the static Next.js app at `/` and the API under `/api`. One demo account signs in with `user` and `password`. Each account owns one board, and the SQLite schema will support additional users.
 
@@ -119,31 +119,35 @@ All 34 pytest tests passed on macOS. In an isolated Docker Compose project, `ope
 
 ## Part 9 — Board-aware AI backend
 
-- [ ] Add authenticated `POST /api/chat`. Load the current board JSON and revision from SQLite and send the board, the user’s message and the page’s conversation history to OpenRouter.
-- [ ] Define a Structured Outputs schema with a reply and an optional list of card create, edit and move operations. Validate each operation against the board, generate new card IDs on the server, and apply a valid batch atomically using the board revision from before the model call.
-- [ ] Return the reply and the saved board and revision when the AI makes changes. Return a clear error if provider output is invalid or if the board changed during the request. Leave the saved board intact on failure.
-- [ ] Test that the request includes the current persisted board, the new message and prior turns in order. Cover a reply without changes, a batch exercising create, edit and move, invalid targets, a partially invalid batch, a concurrent manual edit, and provider or parsing failures.
+- [x] Add authenticated `POST /api/chat`. Load the current board JSON and revision from SQLite and send the board, the user’s message and the page’s conversation history to OpenRouter.
+- [x] Define a Structured Outputs schema with a reply and an optional list of card create, edit and move operations. Validate each operation against the board, generate new card IDs on the server, and apply a valid batch atomically using the board revision from before the model call.
+- [x] Return the reply and the saved board and revision when the AI makes changes. Return a clear error if provider output is invalid or if the board changed during the request. Leave the saved board intact on failure.
+- [x] Test that the request includes the current persisted board, the new message and prior turns in order. Cover a reply without changes, a batch exercising create, edit and move, invalid targets, a partially invalid batch, a concurrent manual edit, and provider or parsing failures.
 
 **Success criteria**
 
 An authenticated chat request can answer a board question or perform one or more valid card changes. The response reflects the committed result, and failed batches leave the board intact.
 
+All 52 pytest tests passed on macOS. Docker smoke tests with a loopback mock and with live `openrouter/free` both verified a board answer that preserved revision 1 and a create, edit, and move batch persisted together at revision 2. The live test used a fresh database seeded with the built-in sample board and sent a follow-up with the previous test turns. Chat reads the board before calling OpenRouter and uses that revision to check for conflicting changes when the call returns.
+
 ## Part 10 — AI chat sidebar
 
-- [ ] Add a responsive chat sidebar with the existing palette, readable messages, a composer, and pending and error states. Keep conversation turns in page memory, including when the sidebar is collapsed, and clear them on reload or sign-out.
-- [ ] Send each message with prior turns to the chat API. When the API returns a saved board, refresh the visible board automatically using its revision. Discard stale responses so late requests cannot restore older board data or the UI after logout.
-- [ ] Add component and Playwright coverage for sending messages, replies, follow-ups, loading and error states, refresh behavior and history reset. Verify the layout at desktop and mobile widths and that drag-and-drop remains usable.
-- [ ] Run the backend and frontend suites against isolated data. Run a live browser smoke test in Docker with a board question and a request that creates, edits and moves cards. Verify that the board refreshes and that the changes survive reload. Recheck the macOS scripts and document the run, stop and test commands in a minimal README.
+- [x] Add a responsive chat sidebar with the existing palette, readable messages, a composer, and pending and error states. Keep conversation turns in page memory, including when the sidebar is collapsed, and clear them on reload or sign-out.
+- [x] Send each message with prior turns to the chat API. When the API returns a saved board, refresh the visible board automatically using its revision. Discard stale responses so late requests cannot restore older board data or the UI after logout.
+- [x] Add component and Playwright coverage for sending messages, replies, follow-ups, loading and error states, refresh behavior and history reset. Verify the layout at desktop and mobile widths and that drag-and-drop remains usable.
+- [x] Run the backend and frontend suites against isolated data. Run a live browser smoke test in Docker with a board question and a request that creates, edits and moves cards. Verify that the board refreshes and that the changes survive reload. Recheck the macOS scripts and document the run, stop and test commands in a minimal README.
 
 **Success criteria**
 
 The user can chat about the board and have the AI create, edit or move cards. Confirmed changes appear without a page reload and remain after one, while chat starts fresh.
 
+On macOS, lint, TypeScript, 19 Vitest tests, 52 pytest tests, and 14 Chromium cases passed. The browser cases covered the sidebar at 1440 and 390 pixels, pointer dragging with it open, and saving to an isolated SQLite volume. The separate live Chromium case passed against `openrouter/free`. The board question left revision 1 intact, and the card batch was visible at revision 2 before and after reload. One live rerun returned invalid model output. The browser displayed the error, SQLite kept all eight seed cards at revision 1, and a fresh conversation passed on retry. Both Bash syntax checks and the macOS start and stop lifecycle checks passed from outside the repository. [Run and test commands](../frontend/README.md)
+
 ## After implementation and testing
 
-- [ ] Review the final codebase, configuration, tests and this plan.
-- [ ] Write `docs/architecture.md` using [the architecture guidelines](guidelines/architecture-guidelines.md). Review it before writing `docs/tutorial.md` using [the tutorial guidelines](guidelines/tutorial-guidelines.md).
-- [ ] Verify both documents against the implementation. Check paths, commands, diagrams and examples, and use cross-references where they cover related material. Keep this phase scoped to documentation.
+- [x] Review the final codebase, configuration, tests and this plan.
+- [x] Write `docs/architecture.md` using [the architecture guidelines](guidelines/architecture-guidelines.md). Review it before writing `docs/tutorial.md` using [the tutorial guidelines](guidelines/tutorial-guidelines.md).
+- [x] Verify both documents against the implementation. Check paths, commands, diagrams and examples, and use cross-references where they cover related material. Keep this phase scoped to documentation.
 
 **Success criteria**
 
