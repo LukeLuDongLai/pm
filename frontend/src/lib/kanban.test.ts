@@ -29,4 +29,8 @@ describe("moveCard", () => {
     expect(result[0].cardIds).toEqual(["card-2"]);
     expect(result[2].cardIds).toEqual(["card-1"]);
   });
+
+  it("keeps the existing order when the last card is dropped on its own column", () => {
+    expect(moveCard(baseColumns, "card-2", "col-a")).toBe(baseColumns);
+  });
 });

@@ -1,37 +1,18 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import type { BoardSnapshot } from "../src/lib/board-api";
+import sampleBoard from "../src/lib/sample-board.json";
+import { dragCard, signIn } from "./board-helpers";
 
-async function signIn(page: Page) {
-  await page.goto("/");
-  await page.getByLabel("Username").fill("user");
-  await page.getByLabel("Password").fill("password");
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { name: "Kanban Studio", exact: true })).toBeVisible();
-}
-
-async function dragCard(
-  page: Page,
-  card: Locator,
-  target: Locator,
-  position?: { x: number; y: number }
-) {
-  const cardBox = await card.boundingBox();
-  const targetBox = await target.boundingBox();
-  if (!cardBox || !targetBox) {
-    throw new Error("Unable to resolve drag coordinates.");
-  }
-
-  await page.mouse.move(
-    cardBox.x + cardBox.width / 2,
-    cardBox.y + cardBox.height / 2
-  );
-  await page.mouse.down();
-  await page.mouse.move(
-    targetBox.x + (position?.x ?? targetBox.width / 2),
-    targetBox.y + (position?.y ?? targetBox.height / 2),
-    { steps: 12 }
-  );
-  await page.mouse.up();
-}
+test.beforeEach(async ({ page }) => {
+  let snapshot: BoardSnapshot = { board: sampleBoard, revision: 1 };
+  await page.route("**/api/board", async (route) => {
+    if (route.request().method() === "PUT") {
+      const updated = route.request().postDataJSON() as BoardSnapshot;
+      snapshot = { board: updated.board, revision: updated.revision + 1 };
+    }
+    await route.fulfill({ json: snapshot });
+  });
+});
 
 test("loads the sample board and its assets", async ({ page }) => {
   const failedRequests: string[] = [];
@@ -61,10 +42,11 @@ test("loads the sample board and its assets", async ({ page }) => {
   );
 });
 
-test("renames a column", async ({ page }) => {
+test("commits a column rename when the input loses focus", async ({ page }) => {
   await signIn(page);
   const backlog = page.getByTestId("column-col-backlog");
   await backlog.getByRole("textbox", { name: "Column title" }).fill("Incoming");
+  await backlog.getByRole("textbox", { name: "Column title" }).press("Tab");
   await expect(page.getByText("Incoming", { exact: true })).toBeVisible();
 });
 

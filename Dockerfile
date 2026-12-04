@@ -14,6 +14,7 @@ WORKDIR /app/backend
 COPY backend/pyproject.toml backend/uv.lock ./
 RUN uv sync --locked --no-dev --no-cache
 COPY backend/app ./app
+COPY frontend/src/lib/sample-board.json /app/frontend/src/lib/sample-board.json
 COPY --from=frontend-build /app/frontend/out /app/frontend/out
 
 EXPOSE 8000

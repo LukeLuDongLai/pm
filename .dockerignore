@@ -10,6 +10,7 @@
 **/*.tsbuildinfo
 **/__pycache__
 **/coverage
+**/db.sqlite3*
 **/next-env.d.ts
 **/node_modules
 **/out

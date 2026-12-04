@@ -1,26 +1,38 @@
+import { useState } from "react";
 import clsx from "clsx";
 import { useDroppable } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import type { Card, Column } from "@/lib/kanban";
 import { KanbanCard } from "@/components/KanbanCard";
-import { NewCardForm } from "@/components/NewCardForm";
+import { CardForm } from "@/components/CardForm";
 
 type KanbanColumnProps = {
   column: Column;
   cards: Card[];
-  onRename: (columnId: string, title: string) => void;
-  onAddCard: (columnId: string, title: string, details: string) => void;
+  saving: boolean;
+  onRename: (columnId: string, title: string) => Promise<boolean>;
+  onAddCard: (columnId: string, title: string, details: string) => Promise<boolean>;
+  onEditCard: (cardId: string, title: string, details: string) => Promise<boolean>;
   onDeleteCard: (columnId: string, cardId: string) => void;
 };
 
 export const KanbanColumn = ({
   column,
   cards,
+  saving,
   onRename,
   onAddCard,
+  onEditCard,
   onDeleteCard,
 }: KanbanColumnProps) => {
   const { setNodeRef, isOver } = useDroppable({ id: column.id });
+  const [adding, setAdding] = useState(false);
+
+  async function commitTitle(input: HTMLInputElement) {
+    if (input.value !== column.title && !(await onRename(column.id, input.value))) {
+      input.value = column.title;
+    }
+  }
 
   return (
     <section
@@ -40,8 +52,16 @@ export const KanbanColumn = ({
             </span>
           </div>
           <input
-            value={column.title}
-            onChange={(event) => onRename(column.id, event.target.value)}
+            key={column.title}
+            defaultValue={column.title}
+            onBlur={(event) => void commitTitle(event.currentTarget)}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") event.currentTarget.value = column.title;
+              if (event.key === "Enter" || event.key === "Escape") {
+                event.preventDefault();
+                event.currentTarget.blur();
+              }
+            }}
             className="mt-3 w-full bg-transparent font-display text-lg font-semibold text-[var(--navy-dark)] outline-none"
             aria-label="Column title"
           />
@@ -53,6 +73,8 @@ export const KanbanColumn = ({
             <KanbanCard
               key={card.id}
               card={card}
+              saving={saving}
+              onEdit={onEditCard}
               onDelete={(cardId) => onDeleteCard(column.id, cardId)}
             />
           ))}
@@ -63,9 +85,23 @@ export const KanbanColumn = ({
           </div>
         )}
       </div>
-      <NewCardForm
-        onAdd={(title, details) => onAddCard(column.id, title, details)}
-      />
+      <div className="mt-4">
+        {adding ? (
+          <CardForm
+            submitLabel="Add card"
+            onSave={(title, details) => onAddCard(column.id, title, details)}
+            onClose={() => setAdding(false)}
+          />
+        ) : (
+          <button
+            type="button"
+            onClick={() => setAdding(true)}
+            className="w-full rounded-full border border-dashed border-[var(--stroke)] px-3 py-2 text-xs font-semibold uppercase tracking-wide text-[var(--primary-blue)] transition hover:border-[var(--primary-blue)]"
+          >
+            Add a card
+          </button>
+        )}
+      </div>
     </section>
   );
 };

@@ -61,11 +61,11 @@ On macOS, lint, all 7 Vitest tests, all 5 pytest tests, and all 9 Playwright cas
 
 ## Part 5 — SQLite design
 
-- [ ] Write the schema proposal in `docs/database.md`. Start with a users table and a board row uniquely owned by a user, containing the board JSON and a revision for conditional writes.
-- [ ] Describe how the JSON maps to the demo’s ordered columns and card references. Specify the five fixed column IDs and their order, card identity and membership rules, and validation before writes.
-- [ ] Document how the SQLite file and schema are initialized, how the demo account receives the eight-card seed once, and where the Docker volume stores the file.
-- [ ] Check the proposal against the existing frontend types and the login flow. Walk through first startup, restart with existing data, a second user’s isolated board, and competing updates.
-- [ ] Get user approval of the database proposal before starting Part 6.
+- [x] Write the schema proposal in [docs/database.md](database.md). Start with a users table and a board row uniquely owned by a user, containing the board JSON and a revision for conditional writes.
+- [x] Describe how the JSON maps to the demo’s ordered columns and card references. Specify the five fixed column IDs and their order, card identity and membership rules, and validation before writes.
+- [x] Document how the SQLite file and schema are initialized, how the demo account receives the eight-card seed once, and where the Docker volume stores the file.
+- [x] Check the proposal against the existing frontend types and the login flow. Walk through first startup, restart with existing data, a second user’s isolated board, and competing updates.
+- [x] Get user approval of the database proposal before starting Part 6.
 
 **Success criteria**
 
@@ -73,25 +73,29 @@ The approved proposal explains ownership, startup, seeding, validation and how c
 
 ## Part 6 — Board API and persistence
 
-- [ ] Implement the approved schema and automatic initialization. Mount a Docker volume for the SQLite file and seed the demo account with the existing board. Keep one canonical sample board fixture for the app and relevant tests.
-- [ ] Implement authenticated `GET /api/board` and `PUT /api/board`. Resolve ownership from the session, return the stored board and revision, validate JSON and fixed-column constraints, and reject a stale revision with HTTP 409. Save the board and new revision in one transaction.
-- [ ] Test initialization of a missing database, repeat startup, the exact sample seed, user isolation, unauthenticated access, valid saves, invalid card references and columns, and conflicting writes. Verify that a failed write preserves the saved board.
-- [ ] Update `backend/AGENTS.md` once the backend layout and test commands are established.
+- [x] Implement the approved schema and automatic initialization. Mount a Docker volume for the SQLite file and seed the demo account with the existing board. Keep one canonical sample board fixture for the app and relevant tests.
+- [x] Implement authenticated `GET /api/board` and `PUT /api/board`. Resolve ownership from the session, return the stored board and revision, validate JSON and fixed-column constraints, and reject a stale revision with HTTP 409. Save the board and new revision in one transaction.
+- [x] Test initialization of a missing database, repeat startup, the exact sample seed, user isolation, unauthenticated access, valid saves, invalid card references and columns, and conflicting writes. Verify that a failed write preserves the saved board.
+- [x] Update `backend/AGENTS.md` once the backend layout and test commands are established.
 
 **Success criteria**
 
 The API reads and updates the signed-in user’s board. Data survives stop and restart, and stale or invalid updates leave saved data intact.
 
+On macOS, all 23 pytest tests, all 7 Vitest tests, lint, and all 9 Docker Playwright cases passed. A disposable Compose volume verified the eight-card seed at revision 1, a saved move at revision 2, HTTP 409 for a stale save, and persistence after taking the container down and starting it again.
+
 ## Part 7 — Connect the board to the API
 
-- [ ] Load the board from the API after sign-in. Add loading and save-error states, and use the returned board and revision after writes.
-- [ ] Persist column renames, card creation, removal, movement and reordering through the board API. Add a way to edit a card’s title and details. Submit text edits when the user commits them and prevent overlapping manual saves from overwriting one another.
-- [ ] Handle an expired session by returning to sign-in. On a conflict, reload the saved board and tell the user that their change could not be saved.
-- [ ] Add component tests for editing, loading and failed saves. In Playwright, rename a column, create and edit a card, reorder and move cards, and remove a card. Verify persistence after reload and after signing out and back in. Verify persistence across a Docker stop and start.
+- [x] Load the board from the API after sign-in. Add loading and save-error states, and use the returned board and revision after writes.
+- [x] Persist column renames, card creation, removal, movement and reordering through the board API. Add a way to edit a card’s title and details. Submit text edits when the user commits them and prevent overlapping manual saves from overwriting one another.
+- [x] Handle an expired session by returning to sign-in. On a conflict, reload the saved board and tell the user that their change could not be saved.
+- [x] Add component tests for editing, loading and failed saves. In Playwright, rename a column, create and edit a card, reorder and move cards, and remove a card. Verify persistence after reload and after signing out and back in. Verify persistence across a Docker stop and start.
 
 **Success criteria**
 
 Each board action is reflected in the UI and SQLite. A failed or conflicting save is visible to the user and leaves the saved board intact.
+
+On macOS, lint, TypeScript, all 13 Vitest tests, all 23 pytest tests, and all 12 Chromium cases passed. The live browser cases used a disposable Docker volume to verify persistence through reload and sign-out, plus recovery from a revision conflict. After a Docker stop and start, the API returned the browser’s saved column rename, card move, and removal at revision 8.
 
 ## Part 8 — OpenRouter connectivity
 

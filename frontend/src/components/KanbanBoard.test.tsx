@@ -1,13 +1,38 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { KanbanBoard } from "@/components/KanbanBoard";
+import type { BoardSnapshot } from "@/lib/board-api";
 import { initialData } from "@/lib/kanban";
 
 const getFirstColumn = () => screen.getAllByTestId(/column-/i)[0];
+const fetchBoard = vi.fn<typeof fetch>();
+const seed = { board: initialData, revision: 1 };
+const renderBoard = (onSessionExpired = vi.fn()) => render(<KanbanBoard onSessionExpired={onSessionExpired} />);
+const boardAlert = () => screen.findByRole("alert");
+
+beforeEach(() => {
+  let saved: BoardSnapshot = seed;
+  fetchBoard.mockReset().mockImplementation(async (_, options) => {
+    if (options?.method === "PUT") {
+      const { board, revision } = JSON.parse(String(options.body)) as BoardSnapshot;
+      saved = { board, revision: revision + 1 };
+    }
+    return Response.json(saved);
+  });
+  vi.stubGlobal("fetch", fetchBoard);
+});
+
+afterEach(() => vi.unstubAllGlobals());
 
 describe("KanbanBoard", () => {
-  it("renders five columns with all eight sample cards", () => {
-    render(<KanbanBoard />);
+  it("shows loading before rendering the five saved columns and eight cards", async () => {
+    const loading = Promise.withResolvers<Response>();
+    fetchBoard.mockReturnValueOnce(loading.promise);
+    renderBoard();
+    expect(screen.getByRole("status")).toHaveTextContent("Loading board");
+    expect(screen.queryAllByTestId(/^column-/)).toHaveLength(0);
+    loading.resolve(Response.json(seed));
+    await screen.findByRole("heading", { name: "Kanban Studio" });
     expect(screen.getAllByTestId(/column-/i)).toHaveLength(5);
     expect(screen.getAllByTestId(/^card-/)).toHaveLength(8);
     for (const column of initialData.columns) {
@@ -18,18 +43,33 @@ describe("KanbanBoard", () => {
     }
   });
 
-  it("renames a column", async () => {
-    render(<KanbanBoard />);
+  it("offers a retry when loading fails", async () => {
+    fetchBoard.mockResolvedValueOnce(new Response(null, { status: 500 }));
+    renderBoard();
+    expect(await boardAlert()).toHaveTextContent("Could not load the board");
+    await userEvent.click(screen.getByRole("button", { name: "Reload board" }));
+    expect(await screen.findByRole("heading", { name: "Kanban Studio" })).toBeVisible();
+  });
+
+  it("saves a column rename once when committed with Enter", async () => {
+    renderBoard();
+    await screen.findByRole("heading", { name: "Kanban Studio" });
     const column = getFirstColumn();
     const input = within(column).getByLabelText("Column title");
-    await userEvent.clear(input);
-    await userEvent.type(input, "New Name");
+    const user = userEvent.setup();
+    await user.clear(input);
+    await user.type(input, "New Name");
     expect(input).toHaveValue("New Name");
-    expect(screen.getByText("New Name")).toBeInTheDocument();
+    expect(fetchBoard).toHaveBeenCalledTimes(1);
+    await user.keyboard("{Enter}");
+    expect(await screen.findByText("New Name")).toBeInTheDocument();
+    expect(fetchBoard).toHaveBeenCalledTimes(2);
+    expect(JSON.parse(String(fetchBoard.mock.calls[1][1]?.body)).revision).toBe(1);
   });
 
   it("adds and removes a card", async () => {
-    render(<KanbanBoard />);
+    renderBoard();
+    await screen.findByRole("heading", { name: "Kanban Studio" });
     const column = getFirstColumn();
     const addButton = within(column).getByRole("button", {
       name: /add a card/i,
@@ -43,14 +83,90 @@ describe("KanbanBoard", () => {
 
     await userEvent.click(within(column).getByRole("button", { name: /add card/i }));
 
-    expect(within(column).getByText("New card")).toBeInTheDocument();
+    expect(await within(column).findByText("New card")).toBeInTheDocument();
     expect(within(column).getByText("Notes")).toBeInTheDocument();
 
     const deleteButton = within(column).getByRole("button", {
-      name: /delete new card/i,
+      name: "Delete New card",
     });
     await userEvent.click(deleteButton);
 
     expect(within(column).queryByText("New card")).not.toBeInTheDocument();
+    expect(JSON.parse(String(fetchBoard.mock.calls[2][1]?.body)).revision).toBe(2);
+  });
+
+  it("prefills an edit, disables other saves while pending, and uses the returned card", async () => {
+    renderBoard();
+    await screen.findByRole("heading", { name: "Kanban Studio" });
+    const card = within(screen.getByTestId("card-card-1"));
+    await userEvent.click(card.getByRole("button", { name: "Edit Align roadmap themes" }));
+    const title = card.getByLabelText("Card title");
+    const details = card.getByLabelText("Details");
+    expect(title).toHaveValue(initialData.cards["card-1"].title);
+    expect(details).toHaveValue(initialData.cards["card-1"].details);
+    await userEvent.clear(title);
+    await userEvent.type(title, "Edited title");
+    await userEvent.clear(details);
+    await userEvent.type(details, "Edited details");
+
+    const saving = Promise.withResolvers<Response>();
+    fetchBoard.mockReturnValueOnce(saving.promise);
+    await userEvent.click(card.getByRole("button", { name: "Save card" }));
+    expect(screen.getByText("Saving board…")).toHaveAttribute("role", "status");
+    expect(card.getByRole("button", { name: "Save card" })).toBeDisabled();
+    const deleteOther = screen.getByRole("button", { name: "Delete Gather customer signals" });
+    expect(deleteOther).toBeDisabled();
+    await userEvent.click(deleteOther);
+    expect(fetchBoard).toHaveBeenCalledTimes(2);
+    const submitted = JSON.parse(String(fetchBoard.mock.calls[1][1]?.body)) as BoardSnapshot;
+    expect(submitted.board.cards["card-1"]).toMatchObject({
+      title: "Edited title",
+      details: "Edited details",
+    });
+    submitted.board.cards["card-1"].title = "Title returned by server";
+    saving.resolve(Response.json({ ...submitted, revision: 2 }));
+    expect(await card.findByRole("heading", { name: "Title returned by server" })).toBeVisible();
+    expect(card.getByText("Edited details")).toBeVisible();
+  });
+
+  it("keeps a failed card draft available and the last saved board visible", async () => {
+    renderBoard();
+    await screen.findByRole("heading", { name: "Kanban Studio" });
+    const column = within(getFirstColumn());
+    await userEvent.click(column.getByRole("button", { name: "Add a card" }));
+    await userEvent.type(column.getByLabelText("Card title"), "Draft");
+    fetchBoard.mockResolvedValueOnce(new Response(null, { status: 500 }));
+    await userEvent.click(column.getByRole("button", { name: "Add card" }));
+
+    expect(await boardAlert()).toHaveTextContent("Could not save your change");
+    expect(column.getByLabelText("Card title")).toHaveValue("Draft");
+    expect(column.queryByRole("heading", { name: "Draft" })).not.toBeInTheDocument();
+    expect(column.getByRole("heading", { name: "Align roadmap themes" })).toBeVisible();
+  });
+
+  it("shows the latest board after a conflict", async () => {
+    renderBoard();
+    await screen.findByRole("heading", { name: "Kanban Studio" });
+    const latest = structuredClone(seed);
+    latest.board.columns[0].title = "Server title";
+    latest.revision = 2;
+    fetchBoard
+      .mockResolvedValueOnce(new Response(null, { status: 409 }))
+      .mockResolvedValueOnce(Response.json(latest));
+    const input = within(getFirstColumn()).getByLabelText("Column title");
+    await userEvent.clear(input);
+    await userEvent.type(input, "Stale title{Enter}");
+
+    expect(await boardAlert()).toHaveTextContent("The latest board is shown");
+    expect(within(getFirstColumn()).getByLabelText("Column title")).toHaveValue("Server title");
+  });
+
+  it("reports an expired session during a save", async () => {
+    const onSessionExpired = vi.fn();
+    renderBoard(onSessionExpired);
+    await screen.findByRole("heading", { name: "Kanban Studio" });
+    fetchBoard.mockResolvedValueOnce(new Response(null, { status: 401 }));
+    await userEvent.click(screen.getByRole("button", { name: "Delete Align roadmap themes" }));
+    expect(onSessionExpired).toHaveBeenCalledOnce();
   });
 });

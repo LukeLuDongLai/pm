@@ -1,15 +1,15 @@
 # Frontend
 
-The current frontend is a browser-only Kanban demo built with the Next.js App Router, React, TypeScript, Tailwind CSS and dnd-kit.
+The frontend is a statically exported Kanban app built with the Next.js App Router, React, TypeScript, Tailwind CSS and dnd-kit.
 
 ## Code map
 
 - `src/app/page.tsx` renders `BoardSession` at `/`. It checks the FastAPI session and mounts `KanbanBoard` after sign-in. `src/app/layout.tsx` sets metadata and loads Manrope and Space Grotesk through `next/font/google`. `src/app/globals.css` defines the shared palette and base styles.
-- `src/components/KanbanBoard.tsx` owns board state and drag events. It handles column renames, card creation and removal, and drag-and-drop within and across columns.
-- `src/components/KanbanColumn.tsx` renders a droppable column, its editable title and sortable cards. `KanbanCard.tsx` renders a draggable card with a remove action, `KanbanCardPreview.tsx` renders the drag overlay, and `NewCardForm.tsx` handles card creation.
-- `src/lib/kanban.ts` defines `BoardData`, `Column` and `Card`, the five-column and eight-card seed, ID generation, and the pure `moveCard` helper. Column `cardIds` arrays hold the visible order and reference the board’s card map.
+- `src/components/KanbanBoard.tsx` loads and saves board snapshots through `src/lib/board-api.ts`. It waits for the server to confirm each save before showing the change and reloads the board if the save encounters a revision conflict.
+- `src/components/KanbanColumn.tsx` renders a droppable column, its editable title and sortable cards. `KanbanCard.tsx` renders a draggable card with edit and remove actions. `CardForm.tsx` handles card creation and editing, and `KanbanCardPreview.tsx` renders the drag overlay.
+- `src/lib/kanban.ts` defines `BoardData`, `Column` and `Card`, ID generation, and the pure `moveCard` helper. Column `cardIds` arrays hold the visible order and reference the board’s card map. `src/lib/sample-board.json` supplies the SQLite seed and test data.
 
-The demo initializes the board from `initialData` in React state, so refreshing restores the sample board. Existing card text is read-only. Board persistence and chat are planned in [docs/PLAN.md](../docs/PLAN.md).
+Column titles save on Enter or blur. Card forms save on submit and retain the draft when the request fails.
 
 ## Development and tests
 
@@ -18,8 +18,9 @@ Run commands from `frontend/` with Node 24 or 26.
 - `npm ci` installs the locked dependencies.
 - `npm run build` generates `out/` and downloads the configured Google fonts at build time. The root Docker build uses Node 26 and copies the export into the FastAPI runtime image. Use the Docker app for the sign-in flow, which requires the same-origin FastAPI routes.
 - `npm run lint` runs ESLint.
-- `npm run test:unit` runs Vitest. `src/lib/kanban.test.ts` covers move and reorder logic. `src/components/KanbanBoard.test.tsx` uses Testing Library in jsdom to cover board rendering, renaming a column, and adding and removing a card.
-- `npx playwright install chromium` installs the test browser. Start the Docker app with `../scripts/start.sh`, then run `npm run test:e2e` to check sign-in and the board in Chromium. Playwright targets port 8000 by default. Set `PLAYWRIGHT_BASE_URL` to test another running instance.
+- `npm run test:unit` runs Vitest tests for board ordering, loading, editing, and save failures.
+- `npx playwright install chromium` installs the test browser. Start the Docker app with `../scripts/start.sh`, then run `npm run test:e2e`. Playwright targets port 8000 by default. Board interaction tests substitute their own board API responses so the regular suite can run against your app without changing its saved board.
+- To run the live persistence cases, point `PLAYWRIGHT_BASE_URL` at a disposable app with a freshly seeded SQLite volume and set `PLAYWRIGHT_PERSISTENCE=1`. These cases write to the board they test.
 - `npm run test:all` runs both test suites.
 
 <!-- BEGIN:nextjs-agent-rules -->

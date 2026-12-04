@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   DndContext,
   DragOverlay,
@@ -9,15 +9,23 @@ import {
   useSensors,
   pointerWithin,
   type DragEndEvent,
-  type DragStartEvent,
 } from "@dnd-kit/core";
 import { KanbanColumn } from "@/components/KanbanColumn";
 import { KanbanCardPreview } from "@/components/KanbanCardPreview";
-import { createId, initialData, moveCard, type BoardData } from "@/lib/kanban";
+import { BoardRequestError, requestBoard, type BoardSnapshot } from "@/lib/board-api";
+import { createId, moveCard, type BoardData } from "@/lib/kanban";
 
-export const KanbanBoard = () => {
-  const [board, setBoard] = useState<BoardData>(() => initialData);
+const expired = (error: unknown) =>
+  error instanceof BoardRequestError && error.status === 401;
+
+export const KanbanBoard = ({ onSessionExpired }: { onSessionExpired: () => void }) => {
+  const [snapshot, setSnapshot] = useState<BoardSnapshot | null>(null);
   const [activeCardId, setActiveCardId] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const currentRequest = useRef<AbortController | null>(null);
+  const saveInProgress = useRef(false);
   const dragContextId = useId();
 
   const sensors = useSensors(
@@ -26,71 +34,141 @@ export const KanbanBoard = () => {
     })
   );
 
-  const cardsById = useMemo(() => board.cards, [board.cards]);
+  useEffect(() => {
+    const request = new AbortController();
+    currentRequest.current = request;
 
-  const handleDragStart = (event: DragStartEvent) => {
-    setActiveCardId(event.active.id as string);
-  };
+    requestBoard({ signal: request.signal })
+      .then((loaded) => {
+        if (!request.signal.aborted) setSnapshot(loaded);
+      })
+      .catch((cause) => {
+        if (request.signal.aborted) return;
+        if (expired(cause)) onSessionExpired();
+        else setError("Could not load the board. Try again.");
+      });
 
-  const handleDragEnd = (event: DragEndEvent) => {
-    const { active, over } = event;
-    setActiveCardId(null);
+    return () => request.abort();
+  }, [loadAttempt, onSessionExpired]);
 
-    if (!over || active.id === over.id) {
-      return;
+  if (!snapshot) {
+    return (
+      <main className="mx-auto max-w-md space-y-4 p-8">
+        {error ? (
+          <>
+            <p role="alert">{error}</p>
+            <button
+              type="button"
+              className="rounded-xl bg-[var(--secondary-purple)] px-4 py-2 font-semibold text-white"
+              onClick={() => {
+                setError("");
+                setLoadAttempt((attempt) => attempt + 1);
+              }}
+            >
+              Reload board
+            </button>
+          </>
+        ) : (
+          <p role="status">Loading board…</p>
+        )}
+      </main>
+    );
+  }
+
+  const { board, revision } = snapshot;
+
+  async function saveBoard(nextBoard: BoardData): Promise<boolean> {
+    const signal = currentRequest.current?.signal;
+    if (!signal || signal.aborted || saveInProgress.current) return false;
+    saveInProgress.current = true;
+    setSaving(true);
+    setError("");
+
+    try {
+      const saved = await requestBoard({
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ board: nextBoard, revision }),
+        signal,
+      });
+      if (signal.aborted) return false;
+      setSnapshot(saved);
+      return true;
+    } catch (cause) {
+      if (signal.aborted) return false;
+      if (expired(cause)) {
+        onSessionExpired();
+      } else if (cause instanceof BoardRequestError && cause.status === 409) {
+        try {
+          const latest = await requestBoard({ signal });
+          if (signal.aborted) return false;
+          setSnapshot(latest);
+          setError("Your change could not be saved because the board changed. The latest board is shown.");
+        } catch (refreshError) {
+          if (signal.aborted) return false;
+          if (expired(refreshError)) onSessionExpired();
+          else {
+            setSnapshot(null);
+            setError("Your change could not be saved. Reload the board to get the latest version.");
+          }
+        }
+      } else {
+        setError("Could not save your change. Try again.");
+      }
+      return false;
+    } finally {
+      saveInProgress.current = false;
+      if (!signal.aborted) setSaving(false);
     }
+  }
 
-    setBoard((prev) => ({
-      ...prev,
-      columns: moveCard(prev.columns, active.id as string, over.id as string),
-    }));
-  };
+  function handleDragEnd({ active, over }: DragEndEvent) {
+    setActiveCardId(null);
+    if (!over || active.id === over.id) return;
 
-  const handleRenameColumn = (columnId: string, title: string) => {
-    setBoard((prev) => ({
-      ...prev,
-      columns: prev.columns.map((column) =>
+    const columns = moveCard(board.columns, String(active.id), String(over.id));
+    if (columns !== board.columns) void saveBoard({ ...board, columns });
+  }
+
+  function handleRenameColumn(columnId: string, title: string) {
+    return saveBoard({
+      ...board,
+      columns: board.columns.map((column) =>
         column.id === columnId ? { ...column, title } : column
       ),
-    }));
-  };
+    });
+  }
 
-  const handleAddCard = (columnId: string, title: string, details: string) => {
+  function handleAddCard(columnId: string, title: string, details: string) {
     const id = createId("card");
-    setBoard((prev) => ({
-      ...prev,
-      cards: {
-        ...prev.cards,
-        [id]: { id, title, details: details || "No details yet." },
-      },
-      columns: prev.columns.map((column) =>
+    return saveBoard({
+      cards: { ...board.cards, [id]: { id, title, details: details.trim() || "No details yet." } },
+      columns: board.columns.map((column) =>
+        column.id === columnId ? { ...column, cardIds: [...column.cardIds, id] } : column
+      ),
+    });
+  }
+
+  async function handleEditCard(cardId: string, title: string, details: string) {
+    const card = board.cards[cardId];
+    if (card.title === title && card.details === details) return true;
+    return saveBoard({ ...board, cards: { ...board.cards, [cardId]: { ...card, title, details } } });
+  }
+
+  function handleDeleteCard(columnId: string, cardId: string) {
+    const cards = { ...board.cards };
+    delete cards[cardId];
+    void saveBoard({
+      cards,
+      columns: board.columns.map((column) =>
         column.id === columnId
-          ? { ...column, cardIds: [...column.cardIds, id] }
+          ? { ...column, cardIds: column.cardIds.filter((id) => id !== cardId) }
           : column
       ),
-    }));
-  };
-
-  const handleDeleteCard = (columnId: string, cardId: string) => {
-    setBoard((prev) => {
-      return {
-        ...prev,
-        cards: Object.fromEntries(
-          Object.entries(prev.cards).filter(([id]) => id !== cardId)
-        ),
-        columns: prev.columns.map((column) =>
-          column.id === columnId
-            ? {
-                ...column,
-                cardIds: column.cardIds.filter((id) => id !== cardId),
-              }
-            : column
-        ),
-      };
     });
-  };
+  }
 
-  const activeCard = activeCardId ? cardsById[activeCardId] : null;
+  const activeCard = activeCardId ? board.cards[activeCardId] : null;
 
   return (
     <div className="relative overflow-hidden">
@@ -132,27 +210,32 @@ export const KanbanBoard = () => {
               </div>
             ))}
           </div>
+          {error && <p role="alert" className="text-sm text-[var(--navy-dark)]">{error}</p>}
+          {saving && <p role="status" className="text-sm text-[var(--navy-dark)]">Saving board…</p>}
         </header>
 
         <DndContext
           id={dragContextId}
           sensors={sensors}
           collisionDetection={pointerWithin}
-          onDragStart={handleDragStart}
+          onDragStart={({ active }) => setActiveCardId(String(active.id))}
           onDragEnd={handleDragEnd}
+          onDragCancel={() => setActiveCardId(null)}
         >
-          <section className="grid gap-6 lg:grid-cols-5">
+          <fieldset disabled={saving} className="grid min-w-0 gap-6 lg:grid-cols-5">
             {board.columns.map((column) => (
               <KanbanColumn
                 key={column.id}
                 column={column}
                 cards={column.cardIds.map((cardId) => board.cards[cardId])}
+                saving={saving}
                 onRename={handleRenameColumn}
                 onAddCard={handleAddCard}
+                onEditCard={handleEditCard}
                 onDeleteCard={handleDeleteCard}
               />
             ))}
-          </section>
+          </fieldset>
           <DragOverlay>
             {activeCard ? (
               <div className="w-[260px]">

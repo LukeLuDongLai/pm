@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { KanbanBoard } from "@/components/KanbanBoard";
 
 type Session = "loading" | "signed-in" | "signed-out" | "unavailable";
@@ -12,6 +12,11 @@ export function BoardSession() {
   const [session, setSession] = useState<Session>("loading");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+
+  const handleSessionExpired = useCallback(() => {
+    setError("Your session expired. Sign in again.");
+    setSession("signed-out");
+  }, []);
 
   useEffect(() => {
     fetch("/api/auth/session", { cache: "no-store" })
@@ -82,7 +87,7 @@ export function BoardSession() {
             Sign out
           </button>
         </div>
-        <KanbanBoard />
+        <KanbanBoard onSessionExpired={handleSessionExpired} />
       </>
     );
   }
