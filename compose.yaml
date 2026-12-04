@@ -5,6 +5,8 @@ services:
     build: .
     environment:
       DATABASE_PATH: /data/kanban.sqlite3
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-}
     ports:
       - "127.0.0.1:8000:8000"
     volumes:

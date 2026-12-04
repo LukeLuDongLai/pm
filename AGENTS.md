@@ -20,14 +20,14 @@ For the MVP, this will run locally (in a docker container)
 
 ## Current implementation
 
-Parts 1–7 are complete. One Docker container runs FastAPI, serves the static Next.js export at `/`, and exposes the API under `/api`. The build uses the npm lockfile for the frontend and `uv` for Python.
+Parts 1–8 are complete. One Docker container runs FastAPI, serves the static Next.js export at `/`, and exposes the API under `/api`. The build uses the npm lockfile for the frontend and `uv` for Python.
 
 - FastAPI authenticates the demo account with a signed, HTTP-only session cookie. Reloading preserves the session. A backend restart requires a fresh sign-in.
 - SQLite starts with the five fixed columns and eight sample cards. The named Docker volume stores `/data/kanban.sqlite3`, and the board API uses revision checks to prevent lost writes. See [the database design](docs/database.md).
 - The browser loads the signed-in user's board from the API and saves changes as they are committed.
 - [The server scripts](scripts/AGENTS.md) support macOS and Linux and were verified on macOS. The user waived the Linux lifecycle check.
 
-OpenRouter connectivity, board-aware AI, and the chat sidebar are planned in Parts 8–10. The plan calls for passing `OPENROUTER_API_KEY` from the root `.env` into the backend at runtime. Chat history will stay in the current page's memory.
+The OpenRouter client reads `OPENROUTER_API_KEY` and `OPENROUTER_MODEL` from the backend runtime environment. Compose loads these values from the root `.env`, and the default `openrouter/free` passed both live smoke checks. Board-aware AI and the chat sidebar are planned in Parts 9–10. Chat history will stay in the current page's memory.
 
 ## Color Scheme
 

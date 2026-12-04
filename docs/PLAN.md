@@ -1,6 +1,6 @@
 # Project Management MVP plan
 
-Parts 1–7 are implemented and verified. Parts 8–10 cover OpenRouter connectivity, board-aware AI, and the chat sidebar. The architecture report and tutorial follow implementation and testing.
+Parts 1–8 are implemented and verified. Parts 9–10 cover board-aware AI and the chat sidebar. The architecture report and tutorial follow implementation and testing.
 
 The app runs locally in one Docker container. FastAPI serves the static Next.js app at `/` and the API under `/api`. One demo account signs in with `user` and `password`. Each account owns one board, and the SQLite schema will support additional users.
 
@@ -107,13 +107,15 @@ On macOS, lint, TypeScript, all 13 Vitest tests, all 23 pytest tests, and all 12
 
 ## Part 8 — OpenRouter connectivity
 
-- [ ] Pass `OPENROUTER_API_KEY` from the root `.env` into the backend’s runtime environment. Keep the key out of the image, frontend and logs. Select a model that supports OpenRouter JSON Schema Structured Outputs and make the model configurable.
-- [ ] Implement a small OpenRouter client with a request timeout and clear handling for missing configuration, transport and provider errors.
-- [ ] Cover request construction and failures with a mocked provider. Run a live smoke check from the container using `2+2` and verify the answer is `4`. Verify separately that the selected model accepts a simple JSON Schema and returns valid structured data.
+- [x] Pass `OPENROUTER_API_KEY` from the root `.env` into the backend’s runtime environment. Keep the key out of the image, frontend and logs. Default to `openrouter/free` and allow configuration with `OPENROUTER_MODEL`.
+- [x] Implement a small OpenRouter client with a request timeout and clear handling for missing configuration, transport and provider errors. Require provider support when sending a JSON Schema.
+- [x] Cover request construction and failures with a mocked provider. Run a live smoke check from the container using `2+2` and verify the answer is `4`. Verify separately that the free router accepts a simple JSON Schema and returns valid structured data.
 
 **Success criteria**
 
 The running backend can reach OpenRouter with the existing key, and the selected model passes both live smoke checks.
+
+All 34 pytest tests passed on macOS. In an isolated Docker Compose project, `openrouter/free` routed the plain `2+2` request to `liquid/lfm-3-1.7b:free`, which returned `4`. It routed the strict JSON Schema request to `nvidia/nemotron-3.5-super-vl:free`, which returned `{"answer": 4}` with the required integer field.
 
 ## Part 9 — Board-aware AI backend
 
