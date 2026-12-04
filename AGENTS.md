@@ -18,19 +18,16 @@ For the MVP, there will only be 1 Kanban board per signed in user.
 
 For the MVP, this will run locally (in a docker container)
 
-## Technical Decisions
+## Current implementation
 
-- NextJS frontend
-- Python FastAPI backend, including serving the static NextJS site at /
-- Everything packaged into a Docker container
-- Use "uv" as the package manager for python in the Docker container
-- Use OpenRouter for the AI calls. An OPENROUTER_API_KEY is in .env in the project root
-- Use SQLLite local database for the database, creating a new db if it doesn't exist
-- Provide start and stop server scripts for macOS and Linux in scripts/. Ensure they are tested on macOS.
+Parts 1–7 are complete. One Docker container runs FastAPI, serves the static Next.js export at `/`, and exposes the API under `/api`. The build uses the npm lockfile for the frontend and `uv` for Python.
 
-## Starting Point
+- FastAPI authenticates the demo account with a signed, HTTP-only session cookie. Reloading preserves the session. A backend restart requires a fresh sign-in.
+- SQLite starts with the five fixed columns and eight sample cards. The named Docker volume stores `/data/kanban.sqlite3`, and the board API uses revision checks to prevent lost writes. See [the database design](docs/database.md).
+- The browser loads the signed-in user's board from the API and saves changes as they are committed.
+- [The server scripts](scripts/AGENTS.md) support macOS and Linux and were verified on macOS. The user waived the Linux lifecycle check.
 
-A working MVP of the frontend has been built and is already in frontend. This is not yet designed for the Docker setup. It's a pure frontend-only demo.
+OpenRouter connectivity, board-aware AI, and the chat sidebar are planned in Parts 8–10. The plan calls for passing `OPENROUTER_API_KEY` from the root `.env` into the backend at runtime. Chat history will stay in the current page's memory.
 
 ## Color Scheme
 
@@ -49,8 +46,7 @@ A working MVP of the frontend has been built and is already in frontend. This is
 
 ## Working documentation
 
-All documents for planning and executing this project will be in the docs/ directory.
-Please review the docs/PLAN.md document before proceeding.
+Review [the implementation plan](docs/PLAN.md) before proceeding. Directory guides cover the [backend](backend/AGENTS.md), [frontend](frontend/AGENTS.md), and [server scripts](scripts/AGENTS.md).
 
 ## Post-Implementation Learning Documentation
 

@@ -1,8 +1,10 @@
 # Project Management MVP plan
 
+Parts 1–7 are implemented and verified. Parts 8–10 cover OpenRouter connectivity, board-aware AI, and the chat sidebar. The architecture report and tutorial follow implementation and testing.
+
 The app runs locally in one Docker container. FastAPI serves the static Next.js app at `/` and the API under `/api`. One demo account signs in with `user` and `password`. Each account owns one board, and the SQLite schema will support additional users.
 
-The board starts with the demo’s five columns in order (Backlog, Discovery, In Progress, Review, Done) and all eight sample cards. Users can rename columns, add, edit and remove cards, and drag cards within and between columns. The AI can create, edit and move one or more cards. Chat history stays in the current page’s memory and clears on reload or sign-out. Board changes persist in SQLite.
+On first startup, the board starts with five columns in order (Backlog, Discovery, In Progress, Review, Done) and all eight sample cards. Users can rename columns, add, edit and remove cards, and drag cards within and between columns. Board changes persist in SQLite. The planned AI can create, edit and move one or more cards. Chat history will stay in the current page’s memory and clear on reload or sign-out.
 
 Use the existing board components and color palette. Verify current stable versions and compatibility when introducing or updating dependencies, and keep the lockfiles in version control. Run Vitest and Testing Library for frontend unit and component tests, pytest and temporary SQLite databases for backend tests, and Playwright against the running app for browser tests. Record results as each part is verified. Use mocked OpenRouter responses in repeatable tests and run the live smoke checks separately.
 
@@ -46,6 +48,8 @@ The existing interactive demo runs at `/` from the single container and `/api/he
 On macOS, lint passed, all 7 Vitest tests and both pytest smoke tests passed, and all 6 Playwright cases passed twice against Docker and once against the Next.js dev server. The live `/api/health` returned `{"status":"ok"}`. Playwright verified that the runtime served JavaScript, CSS, fonts and the favicon and that cards retained their drag instructions after hydration.
 
 The Docker build used Node 26 and Next.js 16.5.0. Updating the frontend lockfile resolved the advisories reported by the initial build. npm reported zero vulnerabilities in the refreshed lockfile. ESLint 9 remains for compatibility with the plugins in Next.js’s lint preset.
+
+The drag context uses a stable React ID to keep cards linked to their accessibility instructions across hydration. After the user reported difficulty dropping into empty columns, the board switched from corner-distance targeting to checking which drop zone contains the pointer. The corner-distance calculation could favor a nearby card even when the pointer was inside the target column. Chromium regression tests cover drops near the left edges of empty Discovery and Review columns.
 
 ## Part 4 — Demo sign-in
 
@@ -94,6 +98,10 @@ On macOS, all 23 pytest tests, all 7 Vitest tests, lint, and all 9 Docker Playwr
 **Success criteria**
 
 Each board action is reflected in the UI and SQLite. A failed or conflicting save is visible to the user and leaves the saved board intact.
+
+Each committed manual edit sends one complete board and its current revision. Renames commit on Enter or blur, card forms commit on submit, and moving or reordering a card commits on drop. Cancelled or unchanged drops send no write. The browser allows one manual save at a time and uses the returned snapshot so it displays confirmed changes. On a conflict, it fetches the latest revision and leaves the user to decide whether to reapply their change.
+
+The regular browser interaction tests substitute their own board API responses. The opt-in live tests use a fresh, disposable Compose volume so their writes are isolated from the user's saved board. See [the frontend test instructions](../frontend/AGENTS.md#development-and-tests).
 
 On macOS, lint, TypeScript, all 13 Vitest tests, all 23 pytest tests, and all 12 Chromium cases passed. The live browser cases used a disposable Docker volume to verify persistence through reload and sign-out, plus recovery from a revision conflict. After a Docker stop and start, the API returned the browser’s saved column rename, card move, and removal at revision 8.
 

@@ -5,11 +5,11 @@ The frontend is a statically exported Kanban app built with the Next.js App Rout
 ## Code map
 
 - `src/app/page.tsx` renders `BoardSession` at `/`. It checks the FastAPI session and mounts `KanbanBoard` after sign-in. `src/app/layout.tsx` sets metadata and loads Manrope and Space Grotesk through `next/font/google`. `src/app/globals.css` defines the shared palette and base styles.
-- `src/components/KanbanBoard.tsx` loads and saves board snapshots through `src/lib/board-api.ts`. It waits for the server to confirm each save before showing the change and reloads the board if the save encounters a revision conflict.
+- `src/components/KanbanBoard.tsx` loads and saves board snapshots through `src/lib/board-api.ts`. It allows one manual save at a time and uses the board and revision returned by the server. On HTTP 409 it fetches the latest board and shows a conflict message. On HTTP 401 it returns to sign-in. Unmounting the board aborts its in-flight requests.
 - `src/components/KanbanColumn.tsx` renders a droppable column, its editable title and sortable cards. `KanbanCard.tsx` renders a draggable card with edit and remove actions. `CardForm.tsx` handles card creation and editing, and `KanbanCardPreview.tsx` renders the drag overlay.
 - `src/lib/kanban.ts` defines `BoardData`, `Column` and `Card`, ID generation, and the pure `moveCard` helper. Column `cardIds` arrays hold the visible order and reference the board’s card map. `src/lib/sample-board.json` supplies the SQLite seed and test data.
 
-Column titles save on Enter or blur. Card forms save on submit and retain the draft when the request fails.
+Column titles save on Enter or blur. Card forms save on submit. A form that stays open after a failed save retains its draft. Drag targets follow the pointer, including near the edge of an empty column. Only drops that change the board send a save.
 
 ## Development and tests
 

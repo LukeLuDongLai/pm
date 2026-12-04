@@ -1,4 +1,4 @@
-# SQLite board persistence proposal
+# SQLite board persistence
 
 Store one board JSON document per user in SQLite. The board is loaded and saved as a whole in the MVP. This keeps card ordering in the same format as the frontend and lets SQLite commit a board change and its revision together.
 
@@ -37,7 +37,13 @@ Before writing, validate the full document in FastAPI. Require exactly these fiv
 
 Compose mounts the `kanban-data` volume at `/data`, where the app stores `/data/kanban.sqlite3`. On startup, the app opens the file, creates it if needed, and initializes the schema. In a transaction, it inserts the demo user and board if they are missing. The board starts at revision 1 with all eight sample cards from the [shared seed fixture](../frontend/src/lib/sample-board.json), including their titles, details, and placements.
 
-A restart opens the same file and preserves the saved board, even if the user removed every sample card. The existing stop script runs `docker compose down`, which preserves named volumes. Future user provisioning can insert a separate board row for each new user. The MVP login continues to authenticate the demo account.
+A restart opens the same file and preserves the saved board, even if the user removed every sample card. The stop script runs `docker compose down`, which preserves named volumes. Outside Docker the default path is `backend/db.sqlite3`. Set `DATABASE_PATH` to choose another file. Future user provisioning can insert a separate board row for each new user. The MVP login authenticates the demo account.
+
+To check the database file in the running container, run this from the repository root.
+
+```bash
+docker compose exec app ls -l /data/kanban.sqlite3
+```
 
 ## Saving changes
 
@@ -45,9 +51,9 @@ A restart opens the same file and preserves the saved board, even if the user re
 
 ```sql
 UPDATE boards
-SET board_json = :board_json, revision = revision + 1
-WHERE user_id = :user_id AND revision = :expected_revision
+SET board_json = ?, revision = revision + 1
+WHERE user_id = ? AND revision = ?
 RETURNING board_json, revision;
 ```
 
-When two requests start from revision 1, the first committed update creates revision 2. The second matches zero rows and receives HTTP 409. It can fetch the saved board and decide whether to reapply its change. A later AI write uses the same revision check so a reply generated from an older board cannot overwrite a manual edit.
+The parameters are the validated board JSON, the signed-in user's ID, and the revision supplied by the client. When two requests start from revision 1, the first committed update creates revision 2. The second matches zero rows and receives HTTP 409. The browser fetches and shows the latest snapshot so the user can decide whether to reapply their change. Part 9 plans to use the same revision check for AI writes.
