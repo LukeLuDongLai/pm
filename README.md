@@ -16,11 +16,11 @@ Run `./scripts/stop.sh` to stop the app. Board changes persist in the Docker vol
 
 ## Tests
 
-Use Node 24 or 26 for frontend tests and Python 3.12+ with uv for backend tests. Keep the app running for Playwright.
+Use Node 24 or 26 for frontend tests (`nvm use` reads `.nvmrc`) and Python 3.12+ with uv for backend tests. Keep the app running for Playwright. CI runs the first two lines on every push and pull request.
 
 ```bash
-(cd backend && uv run --locked python -m pytest)
-(cd frontend && npm ci && npm run lint && npm run test:unit)
+(cd backend && uv run --locked ruff check . && uv run --locked ruff format --check . && uv run --locked python -m pytest)
+(cd frontend && npm ci && npm run lint && npm run typecheck && npm run test:unit)
 (cd frontend && npx playwright install chromium && npm run test:e2e)
 ```
 

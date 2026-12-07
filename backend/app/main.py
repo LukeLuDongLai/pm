@@ -8,7 +8,8 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
-from app.auth import DEMO_USERNAME, router as auth_router
+from app.auth import DEMO_USERNAME
+from app.auth import router as auth_router
 from app.board import router as board_router
 from app.chat import router as chat_router
 from app.database import initialize_database

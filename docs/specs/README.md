@@ -7,6 +7,8 @@ Specifications state what the product must do: requirements, business rules, lim
 | Spec | Status | Notes |
 | --- | --- | --- |
 | [MVP](mvp.md) | Baseline | Implemented 2026-12-04. All requirements are current unless a later spec supersedes them. |
+| [MVP review fixes](mvp-review-fixes.md) | Implemented | Implemented 2026-12-08. Extends the MVP: edit conflicts, empty details, keyboard card moves, Node pin, backend lint and CI. |
+| [Card display tweaks](card-display-tweaks.md) | Implemented | Implemented 2026-12-08. Shows the "No details yet." placeholder for empty details, and shows the Move button only on keyboard focus. |
 
 ## Conventions
 

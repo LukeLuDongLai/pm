@@ -28,9 +28,7 @@ def require_username(request: Request) -> str:
 
 
 @router.get("/session")
-async def session(
-    response: Response, username: Annotated[str, Depends(require_username)]
-) -> dict[str, str]:
+async def session(response: Response, username: Annotated[str, Depends(require_username)]) -> dict[str, str]:
     response.headers["Cache-Control"] = "no-store"
     return {"username": username}
 
