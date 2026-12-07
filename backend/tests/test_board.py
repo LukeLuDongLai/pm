@@ -75,9 +75,7 @@ def test_restart_preserves_saved_board_without_reseeding(
         assert client.get(BOARD_URL).json() == expected
 
 
-def test_competing_saves_keep_the_first_commit(
-    app: FastAPI, signed_in_client: TestClient
-) -> None:
+def test_competing_saves_keep_the_first_commit(app: FastAPI, signed_in_client: TestClient) -> None:
     with TestClient(app) as second:
         sign_in(second)
         first_snapshot = signed_in_client.get(BOARD_URL).json()
@@ -102,9 +100,7 @@ def test_competing_saves_keep_the_first_commit(
     [
         pytest.param(lambda board: board["columns"].reverse(), id="reordered-columns"),
         pytest.param(lambda board: board["columns"].pop(), id="missing-column"),
-        pytest.param(
-            lambda board: board["columns"][0].update(id="other"), id="changed-column-id"
-        ),
+        pytest.param(lambda board: board["columns"][0].update(id="other"), id="changed-column-id"),
         pytest.param(
             lambda board: board["columns"][0]["cardIds"].append("missing"),
             id="unknown-card-reference",

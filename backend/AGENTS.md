@@ -25,11 +25,13 @@ FastAPI app run by Uvicorn, with dependencies managed by uv. The [architecture o
 - `OPENROUTER_API_KEY` and `OPENROUTER_MODEL`: read at runtime. Compose loads them from the root `.env`. The model defaults to `openrouter/free`. Requests with a JSON Schema require a provider that supports it.
 - SQLite startup seeds from `frontend/src/lib/sample-board.json`.
 
-## Tests
+## Lint and tests
 
-Run from `backend/` with Python 3.12+ and uv:
+Run from `backend/` with Python 3.12+ and uv. Ruff is configured in `pyproject.toml` (line length 110).
 
 ```bash
+uv run --locked ruff check .
+uv run --locked ruff format --check .   # drop --check to apply formatting
 uv run --locked python -m pytest
 uv run --locked python -m pytest tests/test_board.py::test_name   # single test
 ```

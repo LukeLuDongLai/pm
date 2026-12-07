@@ -73,9 +73,7 @@ def load_board(connection: sqlite3.Connection, user_id: int) -> BoardSnapshot:
 def save_board(connection: sqlite3.Connection, user_id: int, snapshot: BoardSnapshot) -> BoardSnapshot:
     row = update_board(connection, user_id, snapshot.board.model_dump_json(), snapshot.revision)
     if row is None:
-        exists = connection.execute(
-            "SELECT 1 FROM boards WHERE user_id = ?", (user_id,)
-        ).fetchone()
+        exists = connection.execute("SELECT 1 FROM boards WHERE user_id = ?", (user_id,)).fetchone()
         if exists is None:
             raise HTTPException(status_code=404, detail="Board not found")
         raise HTTPException(status_code=409, detail="Board revision is out of date")

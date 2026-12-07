@@ -43,7 +43,7 @@ Tailwind styles are composed from utility classes and shared palette variables i
 
 ### Trace the drop and the write
 
-For a pointer drop, dnd-kit supplies the active card ID and the target ID. `handleDragEnd` calls `moveCard` from `kanban.ts`. The helper derives the source and destination columns and returns new column arrays for changes. This makes the movement logic easy to test with plain objects. If the returned array is the same reference, the board skips the write. Otherwise `saveBoard` sends the new board and its current revision to `PUT /api/board`. [Movement function and test](../../frontend/src/lib/kanban.ts) · [Unit cases](../../frontend/src/lib/kanban.test.ts)
+For a pointer or keyboard drop, dnd-kit supplies the active card ID and the target ID. `handleDragEnd` calls `moveCard` from `kanban.ts`. The helper derives the source and destination columns and returns new column arrays for changes. This makes the movement logic easy to test with plain objects. If the returned array is the same reference, the board skips the write. Otherwise `saveBoard` sends the new board and its current revision to `PUT /api/board`. [Movement function and test](../../frontend/src/lib/kanban.ts) · [Unit cases](../../frontend/src/lib/kanban.test.ts)
 
 The handler in `board.py` validates the incoming `BoardSnapshot`. Strict Pydantic models enforce types and reject unknown fields. The `Board` model's after-validator checks rules across fields, such as a card being placed in exactly one column. The route calls `save_board`, and `update_board` executes this SQL.
 
@@ -87,8 +87,8 @@ A representative successful read-only response is `{"reply":"QA micro-interactio
 Use Python 3.12 or newer and uv for the backend. The frontend guide supports Node 24 or 26 for local checks. Keep the Docker app running for Playwright. Run these commands from the root.
 
 ```bash
-(cd backend && uv run --locked python -m pytest)
-(cd frontend && npm ci && npm run lint && npm run test:unit)
+(cd backend && uv run --locked ruff check . && uv run --locked python -m pytest)
+(cd frontend && npm ci && npm run lint && npm run typecheck && npm run test:unit)
 (cd frontend && npx playwright install chromium && npm run test:e2e)
 ```
 

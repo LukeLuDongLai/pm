@@ -5,17 +5,25 @@ import clsx from "clsx";
 import {
   DndContext,
   DragOverlay,
+  KeyboardSensor,
   PointerSensor,
+  closestCorners,
   useSensor,
   useSensors,
   pointerWithin,
+  type CollisionDetection,
   type DragEndEvent,
 } from "@dnd-kit/core";
+import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { KanbanColumn } from "@/components/KanbanColumn";
 import { KanbanCardPreview } from "@/components/KanbanCardPreview";
 import { ChatSidebar } from "@/components/ChatSidebar";
 import { BoardRequestError, requestBoard, type BoardSnapshot } from "@/lib/board-api";
 import { createId, moveCard, type BoardData } from "@/lib/kanban";
+
+// Keyboard drags have no pointer coordinates, so they target the nearest card or column.
+const detectCollisions: CollisionDetection = (args) =>
+  args.pointerCoordinates ? pointerWithin(args) : closestCorners(args);
 
 const expired = (error: unknown) =>
   error instanceof BoardRequestError && error.status === 401;
@@ -41,7 +49,8 @@ export const KanbanBoard = ({ onSessionExpired }: { onSessionExpired: () => void
   const sensors = useSensors(
     useSensor(PointerSensor, {
       activationConstraint: { distance: 6 },
-    })
+    }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
 
   useEffect(() => {
@@ -156,7 +165,7 @@ export const KanbanBoard = ({ onSessionExpired }: { onSessionExpired: () => void
   function handleAddCard(columnId: string, title: string, details: string) {
     const id = createId("card");
     return saveBoard({
-      cards: { ...board.cards, [id]: { id, title, details: details.trim() || "No details yet." } },
+      cards: { ...board.cards, [id]: { id, title, details } },
       columns: board.columns.map((column) =>
         column.id === columnId ? { ...column, cardIds: [...column.cardIds, id] } : column
       ),
@@ -249,7 +258,7 @@ export const KanbanBoard = ({ onSessionExpired }: { onSessionExpired: () => void
             <DndContext
               id={dragContextId}
               sensors={sensors}
-              collisionDetection={pointerWithin}
+              collisionDetection={detectCollisions}
               onDragStart={({ active }) => setActiveCardId(String(active.id))}
               onDragEnd={handleDragEnd}
               onDragCancel={() => setActiveCardId(null)}

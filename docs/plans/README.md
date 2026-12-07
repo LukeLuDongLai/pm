@@ -11,6 +11,8 @@ None.
 | Plan | Spec | Completed |
 | --- | --- | --- |
 | [MVP](archive/mvp.md) | [MVP specification](../specs/mvp.md) | 2026-12-04 |
+| [MVP review fixes](archive/mvp-review-fixes.md) | [MVP review fixes specification](../specs/mvp-review-fixes.md) | 2026-12-08 |
+| [Card display tweaks](archive/card-display-tweaks.md) | [Card display tweaks specification](../specs/card-display-tweaks.md) | 2026-12-08 |
 
 ## Conventions
 

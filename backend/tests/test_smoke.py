@@ -2,6 +2,7 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
+
 def test_root_serves_exported_index(tmp_path: Path, client: TestClient) -> None:
     (tmp_path / "static" / "index.html").write_text("<h1>Example export</h1>", encoding="utf-8")
     response = client.get("/")

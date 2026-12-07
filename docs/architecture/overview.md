@@ -24,12 +24,12 @@ flowchart LR
 | Technology | Role and fit |
 | --- | --- |
 | Next.js App Router, React, TypeScript | Next builds the page and assets ahead of time. React handles the interactive board and session state in the browser. TypeScript describes the shared shapes within the frontend and catches mismatches at build time. |
-| Tailwind CSS, dnd-kit | Tailwind utilities and palette variables style the board and chat. dnd-kit handles pointer tracking and drop targets. An app-specific function decides how a drop actually changes card order. |
+| Tailwind CSS, dnd-kit | Tailwind utilities and palette variables style the board and chat. dnd-kit handles pointer and keyboard dragging and drop targets. An app-specific function decides how a drop actually changes card order. |
 | Python, FastAPI, Pydantic, Uvicorn | Uvicorn runs the ASGI app. FastAPI registers HTTP handlers and injects the authenticated username. Pydantic validates typed bodies and generates the AI response schema. For a Spring Boot reader, route functions and dependencies play roles similar to controller methods and injected collaborators. |
 | SQLite | The app needs one durable board per user and a conditional update. A local file supports both without a separate database service. Python's standard `sqlite3` module handles transactions and queries. |
 | OpenRouter | The backend sends chat completions over HTTPS with Python's standard library. The service routes model requests and returns structured output when requested. The application owns the interpretation and persistence of that output. |
 | Docker Compose, npm, uv | Compose starts the app and attaches storage. npm and uv install the frontend and backend from their respective lockfiles. Build tooling and the runtime are separated by the Dockerfile's stages. |
-| pytest, Vitest, Testing Library, Playwright, ESLint | The test tools cover the API and SQLite, React interaction, and the actual browser respectively. ESLint checks the frontend source. |
+| pytest, Vitest, Testing Library, Playwright, ESLint, Ruff, GitHub Actions | The test tools cover the API and SQLite, React interaction, and the actual browser respectively. ESLint and the TypeScript check cover the frontend source, and Ruff lints and formats the backend. A GitHub Actions workflow runs the linters, pytest and Vitest on every push and pull request. |
 
 The single-container and single-board choices come from the MVP requirements. A practical benefit is that the static app and API share an origin, so the browser uses relative `/api` URLs and its session cookie. A separate Next.js server would be useful if the frontend needed server rendering on each request. The current page builds statically and gets user-specific data after hydration. [MVP specification](../specs/mvp.md) · [Dockerfile](../../Dockerfile) · [Frontend dependencies](../../frontend/package.json) · [Backend dependencies](../../backend/pyproject.toml)
 
@@ -98,7 +98,7 @@ SQLite updates the document and increments its revision in one statement, scoped
 
 ## Browser state and manual editing
 
-Next.js emits HTML, JavaScript, CSS, and self-hosted font files at build time. FastAPI registers `/api` routes before mounting the frontend at `/`. On hydration, `BoardSession` checks the session and mounts `KanbanBoard` after sign-in. `KanbanBoard` owns the current snapshot and accepts newer revisions whether they come from a manual save, a conflict refresh, or chat. `KanbanColumn`, `KanbanCard`, and `CardForm` render the individual controls. `kanban.ts` computes card order for pointer drops.
+Next.js emits HTML, JavaScript, CSS, and self-hosted font files at build time. FastAPI registers `/api` routes before mounting the frontend at `/`. On hydration, `BoardSession` checks the session and mounts `KanbanBoard` after sign-in. `KanbanBoard` owns the current snapshot and accepts newer revisions whether they come from a manual save, a conflict refresh, or chat. `KanbanColumn`, `KanbanCard`, and `CardForm` render the individual controls. `kanban.ts` computes card order for pointer and keyboard drops.
 
 Manual writes are serialized within the board UI. Renaming commits on Enter or blur, forms commit on submit, and a drop commits when it changes the card order. When a write conflicts, the app tries to load the latest board. If that refresh fails, the last snapshot remains visible with editing disabled until the board can be reloaded. The sidebar retains its state throughout this recovery. [Frontend guide](../../frontend/AGENTS.md) · [Board component](../../frontend/src/components/KanbanBoard.tsx)
 

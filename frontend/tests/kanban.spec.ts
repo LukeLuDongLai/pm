@@ -22,9 +22,9 @@ test("loads the sample board and its assets", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Kanban Studio" })).toBeVisible();
   await expect(page.locator('[data-testid^="column-"]')).toHaveCount(5);
   await expect(page.locator('[data-testid^="card-"]')).toHaveCount(8);
-  await expect(page.getByTestId("card-card-1")).toHaveAccessibleDescription(
-    /to pick up a draggable item/i
-  );
+  await expect(
+    page.getByRole("button", { name: "Move Align roadmap themes" })
+  ).toHaveAccessibleDescription(/to pick up a draggable item, press the space bar/i);
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
   await expect(await page.request.get("/favicon.ico")).toBeOK();
   expect(failedRequests).toEqual([]);
@@ -82,6 +82,41 @@ test("moves a card between columns", async ({ page }) => {
   );
   await expect(review.getByTestId("card-card-1")).toBeVisible();
   await expect(backlog.getByTestId("card-card-1")).toHaveCount(0);
+});
+
+test("shows the Move button only while it has keyboard focus", async ({ page }) => {
+  await signIn(page);
+  const card = page.getByTestId("card-card-1");
+  const move = card.getByRole("button", { name: "Move Align roadmap themes" });
+  await card.hover();
+  await expect(move).toHaveCSS("position", "absolute");
+  await expect(move).toHaveCSS("clip-path", "inset(50%)");
+  await card.getByRole("button", { name: "Edit Align roadmap themes" }).focus();
+  await page.keyboard.press("Shift+Tab");
+  await expect(move).toBeFocused();
+  await expect(move).toHaveCSS("position", "static");
+  await expect(move).toHaveCSS("clip-path", "none");
+});
+
+test("moves a card between columns with the keyboard", async ({ page }) => {
+  const board = await mockBoard(page);
+  await signIn(page);
+  const backlog = page.getByTestId("column-col-backlog");
+  const discovery = page.getByTestId("column-col-discovery");
+  // dnd-kit attaches its key handler in a setTimeout after pickup. A page timer queued after
+  // the pickup runs after that one, so the next key cannot arrive before the handler exists.
+  const announcement = page.locator('[id^="DndLiveRegion"]');
+  await page.getByRole("button", { name: "Move Align roadmap themes" }).focus();
+  await page.keyboard.press("Space");
+  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve)));
+  await expect(announcement).toHaveText(/card-1 was moved over droppable area card-1/);
+  await page.keyboard.press("ArrowRight");
+  await expect(announcement).toHaveText(/card-1 was moved over droppable area card-3/);
+  await page.keyboard.press("Space");
+  await expect(discovery.getByTestId("card-card-1")).toBeVisible();
+  await expect(backlog.getByTestId("card-card-1")).toHaveCount(0);
+  expect(board.current.revision).toBe(2);
+  expect(board.current.board.columns[1].cardIds).toContain("card-1");
 });
 
 test("drops a card into an empty column", async ({ page }) => {

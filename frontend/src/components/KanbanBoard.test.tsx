@@ -95,6 +95,53 @@ describe("KanbanBoard", () => {
     expect(JSON.parse(String(fetchBoard.mock.calls[2][1]?.body)).revision).toBe(2);
   });
 
+  it("saves a card added without details with empty details and shows a placeholder", async () => {
+    renderBoard();
+    await screen.findByRole("heading", { name: "Kanban Studio" });
+    const column = within(getFirstColumn());
+    await userEvent.click(column.getByRole("button", { name: "Add a card" }));
+    await userEvent.type(column.getByLabelText("Card title"), "No notes");
+    await userEvent.type(column.getByLabelText("Details"), "   ");
+    await userEvent.click(column.getByRole("button", { name: "Add card" }));
+
+    const heading = await column.findByRole("heading", { name: "No notes" });
+    const submitted = JSON.parse(String(fetchBoard.mock.calls[1][1]?.body)) as BoardSnapshot;
+    const added = Object.values(submitted.board.cards).find((saved) => saved.title === "No notes");
+    expect(added?.details).toBe("");
+    expect(within(heading.parentElement!).getByText("No details yet.")).toBeVisible();
+  });
+
+  it("keeps the draft and does not save when chat changed the card being edited", async () => {
+    renderBoard();
+    const user = userEvent.setup();
+    await screen.findByRole("heading", { name: "Kanban Studio" });
+    const card = within(screen.getByTestId("card-card-2"));
+    await user.click(card.getByRole("button", { name: "Edit Gather customer signals" }));
+    const title = card.getByLabelText("Card title");
+    await user.clear(title);
+    await user.type(title, "My title");
+
+    const fromChat = structuredClone(seed);
+    fromChat.board.cards["card-2"].details = "Details from chat";
+    fromChat.revision = 2;
+    fetchBoard.mockResolvedValueOnce(Response.json({ ...fromChat, reply: "Updated the details." }));
+    await user.click(screen.getByRole("button", { name: "AI chat" }));
+    await user.type(screen.getByRole("textbox", { name: "Message" }), "Update card-2 details");
+    await user.click(screen.getByRole("button", { name: "Send" }));
+    expect(await screen.findByText("Updated the details.")).toBeVisible();
+
+    await user.click(card.getByRole("button", { name: "Save card" }));
+    expect(await card.findByRole("alert")).toHaveTextContent("This card changed while you were editing");
+    expect(title).toHaveValue("My title");
+    expect(fetchBoard).toHaveBeenCalledTimes(2);
+
+    await user.click(card.getByRole("button", { name: "Save card" }));
+    expect(await card.findByRole("heading", { name: "My title" })).toBeVisible();
+    const submitted = JSON.parse(String(fetchBoard.mock.calls[2][1]?.body)) as BoardSnapshot;
+    expect(submitted.revision).toBe(2);
+    expect(submitted.board.cards["card-2"].title).toBe("My title");
+  });
+
   it("prefills an edit, disables other saves while pending, and uses the returned card", async () => {
     renderBoard();
     await screen.findByRole("heading", { name: "Kanban Studio" });

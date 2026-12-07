@@ -15,6 +15,7 @@ Read only what the task needs.
 | [Architecture overview](docs/architecture/overview.md) | Changes to the API, the frontend-backend contract, the AI flow, authentication or deployment |
 | [Data model](docs/architecture/data-model.md) | Changes to the board format, validation or persistence |
 | [Decision records](docs/architecture/decisions/README.md) | Before reversing or working around a recorded decision |
+| [Code reviews](docs/reviews/) | Planning fixes or maintenance: open findings and their remediation status |
 | [UI design](docs/design/ui.md) | UI work: colors, typography, layout, interaction patterns |
 | [Tutorial](docs/guides/tutorial.md) | Learning the codebase. Not needed for routine changes. |
 | [Documentation guidelines](docs/guidelines/) | Only when regenerating the architecture overview or the tutorial |

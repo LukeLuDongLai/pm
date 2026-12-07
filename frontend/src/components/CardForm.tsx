@@ -20,7 +20,7 @@ export const CardForm = ({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (title.trim() && (await onSave(title.trim(), details))) onClose();
+    if (title.trim() && (await onSave(title.trim(), details.trim()))) onClose();
   }
 
   return (

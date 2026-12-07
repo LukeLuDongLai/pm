@@ -99,7 +99,7 @@ def test_create_edit_and_move_commit_in_one_revision(
     result = response.json()
     assert result["reply"] == "Here you go."
     board = result["board"]
-    new_id, = board["cards"].keys() - previous["board"]["cards"].keys()
+    (new_id,) = board["cards"].keys() - previous["board"]["cards"].keys()
     UUID(new_id.removeprefix("card-"))
     assert board["cards"][new_id] == {"id": new_id, "title": "Write a test plan", "details": ""}
     assert board["cards"]["card-2"] == {**previous["board"]["cards"]["card-2"], "title": "Collect feedback"}
@@ -158,6 +158,7 @@ def test_concurrent_manual_edit_invalidates_the_chat_snapshot(
     previous = signed_in_client.get(BOARD_URL).json()
     previous["board"]["columns"][0]["title"] = "Incoming"
     with TestClient(app, cookies=signed_in_client.cookies) as manual_client:
+
         def respond(*args, **kwargs):
             manual_save = manual_client.put(BOARD_URL, json=previous)
             assert manual_save.status_code == 200
