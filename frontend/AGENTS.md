@@ -10,7 +10,7 @@ The frontend is a statically exported Kanban app built with the Next.js App Rout
 - `src/components/KanbanColumn.tsx` renders a droppable column, its editable title and sortable cards. `KanbanCard.tsx` renders a draggable card with edit and remove actions. `CardForm.tsx` handles card creation and editing, and `KanbanCardPreview.tsx` renders the drag overlay.
 - `src/lib/kanban.ts` defines `BoardData`, `Column` and `Card`, ID generation, and the pure `moveCard` helper. Column `cardIds` arrays hold the visible order and reference the board’s card map. `src/lib/sample-board.json` supplies the SQLite seed and test data.
 
-Column titles save on Enter or blur. Card forms save on submit. A form that stays open after a failed save retains its draft. Drag targets follow the pointer, including near the edge of an empty column. Only drops that change the board send a save.
+Follow the [UI design](../docs/design/ui.md) for the palette, typography, layout and interaction patterns (when edits save, drag targeting, conflict handling).
 
 ## Development and tests
 
@@ -19,8 +19,8 @@ Run commands from `frontend/` with Node 24 or 26.
 - `npm ci` installs the locked dependencies.
 - `npm run build` generates `out/` and downloads the configured Google fonts at build time. The root Docker build uses Node 26 and copies the export into the FastAPI runtime image. Use the Docker app for the sign-in flow, which requires the same-origin FastAPI routes.
 - `npm run lint` runs ESLint.
-- `npm run test:unit` runs Vitest tests for board ordering, loading, editing, save failures, chat history and errors, and stale responses.
-- `npx playwright install chromium` installs the test browser. Start the Docker app with `../scripts/start.sh`, then run `npm run test:e2e`. Playwright targets port 8000 by default. Board interaction tests substitute their own board API responses so the regular suite can run against your app without changing its saved board.
+- `npm run test:unit` runs Vitest tests for board ordering, loading, editing, save failures, chat history and errors, and stale responses. Run one with `npx vitest run src/lib/kanban.test.ts -t "name"`.
+- `npx playwright install chromium` installs the test browser. Start the Docker app with `../scripts/start.sh`, then run `npm run test:e2e`. Playwright targets port 8000 by default. Board interaction tests substitute their own board API responses so the regular suite can run against your app without changing its saved board. Run one file with `npx playwright test tests/chat.spec.ts`.
 - To run the live persistence cases, point `PLAYWRIGHT_BASE_URL` at a disposable app with a freshly seeded SQLite volume and set `PLAYWRIGHT_PERSISTENCE=1`. These cases write to the board they test.
 - To run the live AI chat case, point `PLAYWRIGHT_BASE_URL` at a separate disposable app with a freshly seeded SQLite volume and OpenRouter configured. Set `PLAYWRIGHT_LIVE_CHAT=1` and run `npm run test:e2e -- tests/chat-live.spec.ts`. This case sends the sample board and test conversation to OpenRouter and changes the test board.
 - `npm run test:all` runs both test suites.

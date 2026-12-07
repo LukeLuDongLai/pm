@@ -20,8 +20,14 @@ Use Node 24 or 26 for frontend tests and Python 3.12+ with uv for backend tests.
 
 ```bash
 (cd backend && uv run --locked python -m pytest)
-(cd frontend && npm ci && npm run test:unit)
+(cd frontend && npm ci && npm run lint && npm run test:unit)
 (cd frontend && npx playwright install chromium && npm run test:e2e)
 ```
 
-[Architecture](docs/architecture.md) · [Technical tutorial](docs/tutorial.md)
+The live persistence and AI chat Playwright cases are opt-in. See [frontend/AGENTS.md](frontend/AGENTS.md#development-and-tests).
+
+## Documentation
+
+[Specifications](docs/specs/README.md) · [Architecture](docs/architecture/overview.md) · [UI design](docs/design/ui.md) · [Plans](docs/plans/README.md) · [Technical tutorial](docs/guides/tutorial.md)
+
+Contributors and coding agents start with [AGENTS.md](AGENTS.md).

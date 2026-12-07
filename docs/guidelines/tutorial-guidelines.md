@@ -2,7 +2,7 @@
 
 ## Objective
 
-After the project has been implemented and tested, conduct a detailed study of the actual codebase and generate a comprehensive technical learning tutorial at `docs/tutorial.md`.
+After the project has been implemented and tested, conduct a detailed study of the actual codebase and generate a comprehensive technical learning tutorial at `docs/guides/tutorial.md`.
 
 The purpose of this tutorial is to help the developer understand the technologies, programming concepts, frameworks, implementation techniques, and software engineering practices used throughout the project.
 
@@ -17,7 +17,7 @@ Use the completed project as a practical learning resource rather than providing
 - Identify the prerequisite knowledge required.
 - Identify unfamiliar technologies and concepts that will be introduced.
 - Provide a recommended order in which to study the tutorial and codebase.
-- Refer to `docs/architecture.md` for the overall system architecture.
+- Refer to `docs/architecture/overview.md` for the overall system architecture.
 
 ## 2. Technology Fundamentals
 
@@ -58,7 +58,7 @@ Where applicable:
 - Explain request handling, parameter binding, validation, dependency injection, business logic, and response generation.
 - Explain authentication, authorization, and error handling.
 - Use actual code snippets and reference their source files.
-- Explain how the backend implementation relates to the architecture described in `docs/architecture.md`.
+- Explain how the backend implementation relates to the architecture described in `docs/architecture/overview.md`.
 
 ## 6. Database and Persistence Walkthrough
 
@@ -206,7 +206,7 @@ Create a structured learning roadmap based on the completed project.
 ## Documentation Requirements
 
 - Base all explanations on the actual implemented codebase.
-- Review `docs/architecture.md` before preparing the tutorial.
+- Review `docs/architecture/overview.md` before preparing the tutorial.
 - Use actual source code snippets and accurate file references.
 - Clearly label simplified teaching examples that are not part of the actual codebase.
 - Explain WHAT the code does, WHY the approach is used, and HOW it works.
@@ -216,7 +216,7 @@ Create a structured learning roadmap based on the completed project.
 - Explain concepts progressively, from fundamentals to practical implementation.
 - Use tables, diagrams, examples, and step-by-step explanations where helpful.
 - Prioritize representative and educationally important code rather than copying entire source files.
-- Avoid repeating system-level explanations already covered in `docs/architecture.md`. Refer to that document where appropriate.
+- Avoid repeating system-level explanations already covered in `docs/architecture/overview.md`. Refer to that document where appropriate.
 - Clearly distinguish verified implementation details from assumptions and recommendations.
 - Do not invent code, features, tests, or undocumented implementation decisions.
 - Omit irrelevant sections and introduce additional topics when required by the actual project.

@@ -2,13 +2,33 @@
 
 ## Objective
 
-After the project has been implemented and tested, conduct a comprehensive analysis of the actual codebase and generate a software architecture report at `docs/architecture.md`.
+After the project has been implemented and tested, conduct a comprehensive analysis of the actual codebase and create or update the software architecture report at `docs/architecture/overview.md` and its related architecture documents (see Documentation Structure).
 
 The purpose of this report is to help the developer understand the application from a system design and software engineering perspective.
 
 The developer has computer science and programming fundamentals, including Java and Spring Boot experience, but may be unfamiliar with the technologies, frameworks, and architectural patterns used in the project.
 
 Focus on WHAT the system consists of, WHY it is designed this way, and HOW its different components work together.
+
+## Documentation Structure
+
+The architecture documentation is split across focused files. Each topic below lives in exactly one place; other documents link to it rather than repeating it.
+
+| Document | Content |
+| --- | --- |
+| `docs/architecture/overview.md` | System-level architecture: components, boundaries, technology choices, API contract, workflows, deployment, testing, security, and limits |
+| `docs/architecture/data-model.md` | Detailed data model: schema, stored document format, validation rules, initialization, and conditional writes |
+| `docs/architecture/decisions/` | One ADR per significant architectural decision, with its context, rationale, and consequences |
+| `docs/specs/` | Requirements and acceptance criteria |
+| `docs/design/ui.md` | Visual design and interaction conventions |
+| `docs/guides/tutorial.md` | Implementation walkthroughs and programming concepts |
+
+- Keep `overview.md` focused on system-level architecture. Summarize a topic covered elsewhere in a sentence or two and link to it.
+- Put detailed data model content in `data-model.md`, not in `overview.md`.
+- Record each significant architectural decision and its rationale in its own ADR, following `docs/architecture/decisions/README.md`. Summarize and link ADRs from `overview.md` instead of repeating their rationale. To change an accepted decision, add a new ADR that supersedes it.
+- Prefer incremental updates: after a change, update only the sections and documents it affects. Regenerate the whole architecture report only when its structure no longer fits the system.
+
+The numbered sections below describe the full scope of the architecture documentation. Place each section's content in the document named above.
 
 ## 1. Project Overview
 
@@ -49,6 +69,7 @@ Focus on WHAT the system consists of, WHY it is designed this way, and HOW its d
 
 Where applicable:
 
+- Write the detailed content of this section in `docs/architecture/data-model.md`. Keep a short summary, an entity-relationship diagram where helpful, and a link in `overview.md`.
 - Explain the database technology and persistence strategy.
 - Describe the actual data model, entities, fields, data types, and relationships.
 - Explain primary keys, foreign keys, indexes, constraints, and normalization where relevant.
@@ -130,6 +151,7 @@ Where applicable:
 
 ## 13. Design Decisions and Trade-offs
 
+- Record each significant decision and its rationale in an ADR in `docs/architecture/decisions/`. In `overview.md`, summarize the decisions and link their ADRs.
 - Summarize the major architectural decisions made during implementation.
 - Compare the original development plan with the actual implementation.
 - Explain significant deviations from the original plan where documented.
@@ -151,10 +173,11 @@ Where applicable:
 - Reference actual file paths, modules, components, classes, and API endpoints.
 - Clearly distinguish verified implementation details, documented decisions, inferred explanations, and recommendations.
 - Do not invent reasons for undocumented design decisions.
+- Reference related documents (data model, ADRs, specifications, UI design, tutorial) rather than duplicating their content.
 - Use Mermaid diagrams, tables, directory trees, and concrete examples wherever helpful.
 - Focus on system-level understanding rather than detailed syntax or line-by-line code explanations.
 - Include short code snippets only when necessary to explain an architectural decision.
-- Leave detailed programming concepts and implementation walkthroughs to `docs/tutorial.md`.
+- Leave detailed programming concepts and implementation walkthroughs to `docs/guides/tutorial.md`.
 - Omit irrelevant sections and include additional sections when required by the actual project.
 - Write in clear, professional, beginner-friendly English without sacrificing technical accuracy.
 - Do not modify application code while preparing this report.

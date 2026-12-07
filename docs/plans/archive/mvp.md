@@ -1,6 +1,12 @@
 # Project Management MVP plan
 
-Parts 1–10 are implemented and verified. The [architecture report](architecture.md) and [technical tutorial](tutorial.md) document the completed app.
+- Status: Complete (archived)
+- Spec: [MVP specification](../../specs/mvp.md)
+- Completed: 2026-12-04
+
+> Historical record. The text below is kept as written during the MVP; only links were updated after the documentation moved. File paths named in the text (for example `docs/database.md`, `docs/architecture.md` or `docs/tutorial.md`) reflect the repository at the time and may differ from the current structure. Current requirements are in [the specifications](../../specs/README.md) and the current design is in [the architecture overview](../../architecture/overview.md).
+
+Parts 1–10 are implemented and verified. The [architecture report](../../architecture/overview.md) and [technical tutorial](../../guides/tutorial.md) document the completed app.
 
 The app runs locally in one Docker container. FastAPI serves the static Next.js app at `/` and the API under `/api`. One demo account signs in with `user` and `password`. Each account owns one board, and the SQLite schema will support additional users.
 
@@ -12,7 +18,7 @@ Use the existing board components and color palette. Verify current stable versi
 
 - [x] Review the root, backend and scripts instructions, frontend source and test configuration, and documentation guidelines.
 - [x] Expand Parts 1–10 with implementation steps, checks and success criteria. Record the approved sample-card and chat-history decisions.
-- [x] Create [frontend/AGENTS.md](../frontend/AGENTS.md) to describe the existing demo, its entry points and test commands.
+- [x] Create [frontend/AGENTS.md](../../../frontend/AGENTS.md) to describe the existing demo, its entry points and test commands.
 - [x] Check the plan against the root requirements and verify the frontend guide against the repository. Confirm that the diff contains only planning and agent documentation.
 - [x] Get user approval of this plan before starting Part 2.
 
@@ -65,7 +71,7 @@ On macOS, lint, all 7 Vitest tests, all 5 pytest tests, and all 9 Playwright cas
 
 ## Part 5 — SQLite design
 
-- [x] Write the schema proposal in [docs/database.md](database.md). Start with a users table and a board row uniquely owned by a user, containing the board JSON and a revision for conditional writes.
+- [x] Write the schema proposal in [docs/database.md](../../architecture/data-model.md). Start with a users table and a board row uniquely owned by a user, containing the board JSON and a revision for conditional writes.
 - [x] Describe how the JSON maps to the demo’s ordered columns and card references. Specify the five fixed column IDs and their order, card identity and membership rules, and validation before writes.
 - [x] Document how the SQLite file and schema are initialized, how the demo account receives the eight-card seed once, and where the Docker volume stores the file.
 - [x] Check the proposal against the existing frontend types and the login flow. Walk through first startup, restart with existing data, a second user’s isolated board, and competing updates.
@@ -101,7 +107,7 @@ Each board action is reflected in the UI and SQLite. A failed or conflicting sav
 
 Each committed manual edit sends one complete board and its current revision. Renames commit on Enter or blur, card forms commit on submit, and moving or reordering a card commits on drop. Cancelled or unchanged drops send no write. The browser allows one manual save at a time and uses the returned snapshot so it displays confirmed changes. On a conflict, it fetches the latest revision and leaves the user to decide whether to reapply their change.
 
-The regular browser interaction tests substitute their own board API responses. The opt-in live tests use a fresh, disposable Compose volume so their writes are isolated from the user's saved board. See [the frontend test instructions](../frontend/AGENTS.md#development-and-tests).
+The regular browser interaction tests substitute their own board API responses. The opt-in live tests use a fresh, disposable Compose volume so their writes are isolated from the user's saved board. See [the frontend test instructions](../../../frontend/AGENTS.md#development-and-tests).
 
 On macOS, lint, TypeScript, all 13 Vitest tests, all 23 pytest tests, and all 12 Chromium cases passed. The live browser cases used a disposable Docker volume to verify persistence through reload and sign-out, plus recovery from a revision conflict. After a Docker stop and start, the API returned the browser’s saved column rename, card move, and removal at revision 8.
 
@@ -141,12 +147,12 @@ All 52 pytest tests passed on macOS. Docker smoke tests with a loopback mock and
 
 The user can chat about the board and have the AI create, edit or move cards. Confirmed changes appear without a page reload and remain after one, while chat starts fresh.
 
-On macOS, lint, TypeScript, 19 Vitest tests, 52 pytest tests, and 14 Chromium cases passed. The browser cases covered the sidebar at 1440 and 390 pixels, pointer dragging with it open, and saving to an isolated SQLite volume. The separate live Chromium case passed against `openrouter/free`. The board question left revision 1 intact, and the card batch was visible at revision 2 before and after reload. One live rerun returned invalid model output. The browser displayed the error, SQLite kept all eight seed cards at revision 1, and a fresh conversation passed on retry. Both Bash syntax checks and the macOS start and stop lifecycle checks passed from outside the repository. [Run and test commands](../frontend/README.md)
+On macOS, lint, TypeScript, 19 Vitest tests, 52 pytest tests, and 14 Chromium cases passed. The browser cases covered the sidebar at 1440 and 390 pixels, pointer dragging with it open, and saving to an isolated SQLite volume. The separate live Chromium case passed against `openrouter/free`. The board question left revision 1 intact, and the card batch was visible at revision 2 before and after reload. One live rerun returned invalid model output. The browser displayed the error, SQLite kept all eight seed cards at revision 1, and a fresh conversation passed on retry. Both Bash syntax checks and the macOS start and stop lifecycle checks passed from outside the repository. [Run and test commands](../../../README.md)
 
 ## After implementation and testing
 
 - [x] Review the final codebase, configuration, tests and this plan.
-- [x] Write `docs/architecture.md` using [the architecture guidelines](guidelines/architecture-guidelines.md). Review it before writing `docs/tutorial.md` using [the tutorial guidelines](guidelines/tutorial-guidelines.md).
+- [x] Write `docs/architecture.md` using [the architecture guidelines](../../guidelines/architecture-guidelines.md). Review it before writing `docs/tutorial.md` using [the tutorial guidelines](../../guidelines/tutorial-guidelines.md).
 - [x] Verify both documents against the implementation. Check paths, commands, diagrams and examples, and use cross-references where they cover related material. Keep this phase scoped to documentation.
 
 **Success criteria**
